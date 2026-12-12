@@ -27,10 +27,15 @@ export const expanded = atom({ plugin: 'cyber-essentials-readiness-mod', key: 'e
 let rules: RulesLoad | undefined
 let signature: string | undefined
 
+/** The mod's rules, read once per load. */
+export async function currentRules($: EngineInterface): Promise<RulesLoad> {
+  rules ??= await loadRules($)
+  return rules
+}
+
 /** Reads the state file again and redraws whatever reads the snapshot. */
 export async function refresh($: EngineInterface): Promise<Snapshot> {
-  rules ??= await loadRules($)
-  const next = await snapshotOf($, rules)
+  const next = await snapshotOf($, await currentRules($))
   await update($, snapshot, () => next)
   await notify($, next)
   return next
