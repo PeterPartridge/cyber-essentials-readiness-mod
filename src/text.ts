@@ -13,3 +13,13 @@ export const fill = (template: string, values: Readonly<Record<string, string>>)
 
 /** The {{name}} placeholders a template still holds. */
 export const unfilled = (text: string): string[] => [...text.matchAll(/\{\{([a-zA-Z]+)\}\}/g)].map(match => match[1]!)
+
+/**
+ * Text in a fenced block whose fence is longer than any run of backticks in
+ * it, so the text cannot close the block early and be read as instructions.
+ */
+export const fenced = (text: string, language = ''): string => {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(match => match[0].length))
+  const fence = '`'.repeat(Math.max(3, longest + 1))
+  return `${fence}${language}\n${text}\n${fence}`
+}

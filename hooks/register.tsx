@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { failed, registerCommands, runCheck, startCheck, runExport, runPrompts, runReset, runStatus, runValidate } from '../src/commands'
+import { answerCheck, failed, registerCommands, runCheck, startCheck, runExport, runPrompts, runReset, runStatus, runValidate } from '../src/commands'
 import { panelState, toggleControl, watch } from '../src/live'
 import { Panel, PANE_ID, PANE_TITLE } from '../src/panel'
 import { registerTools, runSaveAnswers, runSetFolder } from '../src/tools'
@@ -35,6 +35,11 @@ export const register: Register = on => {
       {...await panelState($)}
       onToggle={id => void toggleControl($, id)}
       onStart={() => void startCheck($).catch(() => $.ui.toast('Cyber Essentials: the check could not be started. Type /ce-check instead.'))}
+      onAnswer={checkId =>
+        void answerCheck($, checkId)
+          .then(text => $.ui.toast(`Cyber Essentials: ${text}`))
+          .catch(() => $.ui.toast('Cyber Essentials: that check could not be opened. Ask Claude about it in the chat instead.'))
+      }
     />
   ))
 }

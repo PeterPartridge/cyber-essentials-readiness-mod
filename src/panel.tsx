@@ -20,6 +20,7 @@ type Props = {
   expanded: string | null
   onToggle: (controlId: string) => void
   onStart: () => void
+  onAnswer: (checkId: string) => void
 }
 
 const Section = ({ ui, title }: { ui: Ui; title: string }) => (
@@ -95,7 +96,7 @@ const AutoFails = ({ ui, a }: { ui: Ui; a: Assessment }) => (
   </ui.Box>
 )
 
-const CheckRow = ({ ui, view }: { ui: Ui; view: CheckView }) => {
+const CheckRow = ({ ui, view, onAnswer }: { ui: Ui; view: CheckView; onAnswer: (checkId: string) => void }) => {
   const result = view.result
   const isPass = view.status === 'pass'
   return (
@@ -110,11 +111,20 @@ const CheckRow = ({ ui, view }: { ui: Ui; view: CheckView }) => {
       </ui.Text>
       {!isPass && <ui.Text wrap="wrap">Fix: {result?.fix ? result.fix : 'not set'}</ui.Text>}
       {!isPass && <ui.Text dimColor wrap="truncate-end">Owner: {result?.owner ? result.owner : 'not set'}</ui.Text>}
+      {!isPass && (
+        <ui.Box marginTop={1}>
+          <ui.Button key={`answer-${view.check.id}`} onPress={() => onAnswer(view.check.id)}>
+            ✎ Answer this check
+          </ui.Button>
+        </ui.Box>
+      )}
     </ui.Box>
   )
 }
 
-const ControlRow = ({ ui, control, isOpen, onToggle }: { ui: Ui; control: ControlView; isOpen: boolean; onToggle: (id: string) => void }) => {
+type ControlRowProps = { ui: Ui; control: ControlView; isOpen: boolean; onToggle: (id: string) => void; onAnswer: (checkId: string) => void }
+
+const ControlRow = ({ ui, control, isOpen, onToggle, onAnswer }: ControlRowProps) => {
   const { pass, fail, unknown } = control.counts
   const total = pass + fail + unknown
   const light = lightOf(control.counts)
@@ -130,7 +140,7 @@ const ControlRow = ({ ui, control, isOpen, onToggle }: { ui: Ui; control: Contro
         </ui.Text>
         <ui.Progress label={`${pass} of ${total} pass`} value={pass} max={total} color={LIGHT[light].color} />
       </ui.Box>
-      {isOpen && byUrgency(control.checks).map(view => <CheckRow key={view.check.id} ui={ui} view={view} />)}
+      {isOpen && byUrgency(control.checks).map(view => <CheckRow key={view.check.id} ui={ui} view={view} onAnswer={onAnswer} />)}
       {isOpen && (fail > 0 || unknown > 0 || total > 3) && (
         <ui.Box marginLeft={2} marginTop={1}>
           <ui.Button key={`hide-${control.id}`} plain onPress={() => onToggle(control.id)}>
@@ -275,6 +285,7 @@ export const Panel = ({ snapshot, ...props }: Props & { snapshot: Snapshot }) =>
               control={control}
               isOpen={props.expanded === control.id}
               onToggle={props.onToggle}
+              onAnswer={props.onAnswer}
             />
           ))}
           <Legend ui={ui} />
