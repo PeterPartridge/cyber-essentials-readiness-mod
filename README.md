@@ -64,7 +64,7 @@ prompt box, then **Plugins**, **Add marketplace** with
 
 | Command | What it does |
 |---|---|
-| `/ce-check` | Starts or resumes the readiness interview: scope, auto-fails, the five controls, evidence, report. Hands over to the `cyber-essentials-readiness` skill if you have it, or uses a built-in interview. On first run it offers to add the readiness files to `.gitignore`. |
+| `/ce-check` | Starts or resumes the readiness interview: scope, auto-fails, the five controls, evidence, report. Hands over to the `cyber-essentials-readiness` skill if you have it, or uses a built-in interview. |
 | `/ce-status` | Prints the verdict, the auto-fails, the top five gaps, what's worth checking and the renewal timeline. `/ce-status owner "Sam Jones"` lists one person's gaps. |
 | `/ce-prompts <check-id \| control \| all>` | Writes copy-paste prompts for your own agent (Copilot in Azure, GitHub Copilot, Claude Code) to gather evidence. `cloud-mfa`, `cloud-services` and control ids such as `firewalls` work too. Copies are saved in `.ce-readiness/prompts/`. |
 | `/ce-validate` | Asks Claude to review the state for weak evidence, answers that don't match it, and contradictions. It reports only and changes nothing without your OK. `/ce-validate rules` reviews the mod's rules text instead. |
@@ -115,7 +115,8 @@ controls fail, which systems are unsupported and who hasn't got MFA, which is
 exactly what an attacker wants. **The evidence pack is the most useful of all
 to an attacker**: keep it out of git, shared drives and email. Share it only
 with the person signing off the assessment and your certification body.
-`/ce-check` offers to add these lines to `.gitignore`:
+The mod never touches version control. If the project is in git, add these
+lines to its `.gitignore` yourself:
 
 ```gitignore
 .ce-readiness/

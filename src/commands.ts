@@ -21,7 +21,6 @@ type Engine = EngineInterface
 type Answer = { text: string; isTextDisplayOnly?: true; context?: string[] }
 
 export const SKILL = 'cyber-essentials-readiness'
-export const IGNORED = ['.ce-readiness/', 'Cyber Essentials evidence pack - *.docx', 'ce-readiness-report.md', 'ce-readiness-state-*.json'] as const
 const CONFIRM_WITHIN_MS = 5 * 60_000
 
 
@@ -106,16 +105,6 @@ export async function runReset($: Engine, args = ''): Promise<Answer> {
   return say(`${STATE_PATH} was deleted. Evidence files in ${EVIDENCE_DIR} were kept.`)
 }
 
-async function gitignoreStep($: Engine): Promise<string> {
-  const lines = ((await readText($, '.gitignore')) ?? '').split(/\r?\n/).map(line => line.trim())
-  const missing = IGNORED.filter(entry => !lines.includes(entry))
-  if (missing.length === 0) return '`.gitignore` already keeps the readiness files out of git. Nothing to do.'
-  return (
-    `Offer to add these lines to \`.gitignore\`: ${missing.map(entry => `\`${entry}\``).join(', ')}. ` +
-    'Explain why: they hold a map of our security weaknesses, which would help an attacker. Add them only if I say yes.'
-  )
-}
-
 export async function runCheck($: Engine, args = ''): Promise<Answer> {
   const skill = (await $.command.list()).find(command => command.name === SKILL || command.name.endsWith(`:${SKILL}`))
   if (skill) {
@@ -139,7 +128,6 @@ export async function runCheck($: Engine, args = ''): Promise<Answer> {
       rulesVersion: a.rulesVersion,
       questionSet: a.questionSet,
       resume,
-      gitignore: await gitignoreStep($),
       statePath: STATE_PATH,
       schemaPath: `${$.plugin.root}/schema/state.schema.json`,
       evidenceDir: EVIDENCE_DIR,
@@ -293,7 +281,7 @@ export async function runExport($: Engine, args = ''): Promise<Answer> {
       ...written,
       ...(skipped.length > 0 ? ['', 'Attachments not embedded:', ...skipped] : []),
       '',
-      'These files map your security weaknesses. Keep them out of git (they are in the suggested .gitignore lines) and share them only with the people preparing the assessment.',
+      'These files map your security weaknesses. Keep them out of git, shared drives and email, and share them only with the people preparing the assessment.',
       ...(wantsWord ? ['When Word asks to update fields on opening, choose Yes: that fills the table of contents.'] : []),
     ].join('\n'),
   )

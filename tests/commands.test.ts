@@ -66,7 +66,7 @@ test('/ce-check hands off to the cyber-essentials-readiness skill when it is ins
   expect(project.prompts ?? []).toEqual([])
 })
 
-test('/ce-check without the skill starts the built-in interview with every check, and offers .gitignore', async ($, on) => {
+test('/ce-check without the skill starts the built-in interview with every check, and leaves version control alone', async ($, on) => {
   const project: Project = {}
   const clock = seed(on, project)
   await $.session.start(start)
@@ -75,15 +75,16 @@ test('/ce-check without the skill starts the built-in interview with every check
   await clock.settle()
   const prompt = project.prompts?.[0] ?? ''
   for (const id of CHECK_IDS) expect(prompt).toContain(`\`${id}\``)
-  expect(prompt).toContain('Offer to add these lines to `.gitignore`: `.ce-readiness/`')
+  expect(prompt).toContain('Leave version control alone: never stage, commit or push anything')
+  expect(prompt).not.toMatch(/Keep it out of git|Offer to add/)
+  expect(prompt).toMatch(/^1\. \*\*Scope\.\*\*/m)
   expect(prompt).toContain('Only run read, list or query operations.')
   expect(prompt).not.toMatch(/\{\{[a-zA-Z]+\}\}/)
 })
 
-test('/ce-check resumes from an existing state and skips the .gitignore offer when it is done', async ($, on) => {
+test('/ce-check resumes from an existing state', async ($, on) => {
   const project: Project = {
     state: fixture('sample-not-ready.json'),
-    files: { '.gitignore': 'node_modules/\n.ce-readiness/\nCyber Essentials evidence pack - *.docx\nce-readiness-report.md\nce-readiness-state-*.json\n' },
   }
   const clock = seed(on, project)
   await $.session.start(start)
@@ -91,7 +92,6 @@ test('/ce-check resumes from an existing state and skips the .gitignore offer wh
   await clock.advance(1)
   await clock.settle()
   expect(project.prompts?.[0]).toContain('carry on from the checks that are still UNKNOWN')
-  expect(project.prompts?.[0]).toContain('already keeps the readiness files out of git')
 })
 
 test('/ce-validate sends the state to Claude framed as data, with every check', async ($, on) => {
