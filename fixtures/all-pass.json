@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "rulesVersion": "3.3",
+  "organisation": {
+    "name": "Example Widgets Ltd",
+    "scope": "whole"
+  },
+  "certificate": {
+    "status": "active",
+    "expiresOn": "2027-06-30"
+  },
+  "lastCheckedAt": "2026-12-10T14:05:00Z",
+  "results": [
+    {
+      "checkId": "fw-boundary-protection",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "fw-default-password-changed",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "fw-admin-interface-protected",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "fw-inbound-default-deny",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "fw-iac-inbound-reviewed",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "fw-software-firewall-on",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "sc-remove-unneeded-software",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "sc-remove-unneeded-accounts",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "sc-default-passwords-changed",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "sc-auto-run-disabled",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "sc-device-unlock",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "sc-device-unlock-throttled",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "af-unsupported-software",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "sum-auto-updates",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "af-patch-14-days",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "sum-network-firmware",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "uac-account-approval",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "uac-unique-accounts",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "uac-leavers-removed",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "uac-least-privilege",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "uac-separate-admin-accounts",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "uac-admin-minimised",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "uac-password-protection",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "uac-compromised-passwords",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "af-cloud-mfa-users",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "af-cloud-mfa-admins",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "mp-protection-in-place",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "mp-kept-up-to-date",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "mp-scans-and-blocks",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    },
+    {
+      "checkId": "mp-allow-list-maintained",
+      "status": "pass",
+      "evidence": "Checked and in place.",
+      "answer": "Yes."
+    }
+  ]
+}

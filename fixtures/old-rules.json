@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "rulesVersion": "3.2",
+  "organisation": { "name": "Example Widgets Ltd" },
+  "results": [{ "checkId": "fw-inbound-default-deny", "status": "pass" }]
+}

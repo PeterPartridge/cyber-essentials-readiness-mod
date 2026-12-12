@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "rulesVersion": "3.3",
+  "organisation": {
+    "name": "Example Widgets Ltd",
+    "staffCount": 42,
+    "legalEntities": ["Example Widgets Ltd", "Example Widgets Services Ltd"],
+    "scope": "whole",
+    "scopeJustification": ""
+  },
+  "certificate": { "status": "active", "expiresOn": "2027-03-06" },
+  "lastCheckedAt": "2026-12-10T14:05:00Z",
+  "inventory": {
+    "devices": [
+      { "type": "laptop", "owner": "company", "os": "Windows", "osVersion": "11 24H2", "count": 30 },
+      { "type": "laptop", "owner": "company", "os": "macOS", "osVersion": "15", "count": 6 },
+      { "type": "mobile", "owner": "employee", "os": "iOS", "osVersion": "18", "count": 12 },
+      { "type": "server", "owner": "company", "os": "Ubuntu", "osVersion": "22.04", "count": 4 },
+      { "type": "server", "owner": "company", "os": "Windows Server", "osVersion": "2012 R2", "count": 1 }
+    ],
+    "cloudServices": [
+      { "name": "Microsoft 365", "mfaAvailable": true, "mfaUsers": "on", "mfaAdmins": "partial" },
+      { "name": "Azure", "mfaAvailable": true, "mfaUsers": "on", "mfaAdmins": "on" },
+      { "name": "Xero", "mfaAvailable": true, "mfaUsers": "unknown", "mfaAdmins": "unknown" }
+    ],
+    "networkDevices": [
+      { "type": "router", "issuedByOrg": true, "firmware": "7.2.4" },
+      { "type": "firewall", "issuedByOrg": true, "firmware": "17.4" }
+    ],
+    "software": [
+      { "name": "Microsoft 365 Apps", "version": "2411", "supported": true },
+      { "name": "Windows Server", "version": "2012 R2", "supported": false }
+    ]
+  },
+  "results": [
+    {
+      "checkId": "fw-inbound-default-deny",
+      "status": "pass",
+      "evidence": "12 inbound NSG rules, all with an approved business reason; default rule denies all other inbound traffic.",
+      "source": { "kind": "agent", "detail": "Copilot in Azure", "query": "resources | where type == 'microsoft.network/networksecuritygroups' | mv-expand rule = properties.securityRules | where rule.properties.direction == 'Inbound' and rule.properties.access == 'Allow'", "at": "2026-12-10T13:40:00Z" },
+      "answer": "Yes. Inbound traffic is denied by default at the Azure NSGs and the office firewall. Each allowed rule is approved through a change ticket and reviewed quarterly.",
+      "attachments": [{ "path": ".ce-readiness/evidence/fw-nsg-export.png", "caption": "Inbound allow rules on 10 December 2026" }],
+      "verifiedBy": "Sam Jones, IT lead",
+      "owner": "Sam Jones"
+    },
+    {
+      "checkId": "fw-boundary-protection",
+      "status": "pass",
+      "evidence": "Office firewall in front of the LAN; Windows Firewall on all laptops by Intune policy.",
+      "source": { "kind": "person", "detail": "IT lead", "at": "2026-12-10T13:00:00Z" },
+      "answer": "Yes. The office network is behind a managed firewall and every laptop runs its software firewall."
+    },
+    {
+      "checkId": "af-cloud-mfa-admins",
+      "status": "fail",
+      "evidence": "2 of 7 Microsoft 365 admin role holders have no MFA method registered.",
+      "source": { "kind": "agent", "detail": "Copilot in Azure", "query": "GET https://graph.microsoft.com/v1.0/reports/authenticationMethods/userRegistrationDetails?$filter=isAdmin eq true", "at": "2026-12-10T13:52:00Z" },
+      "answer": "",
+      "fix": "Register MFA for the two remaining admins and add a Conditional Access policy requiring MFA for all admin roles.",
+      "owner": "Sam Jones",
+      "effort": "S"
+    },
+    {
+      "checkId": "af-cloud-mfa-users",
+      "status": "unknown",
+      "evidence": "Microsoft 365 users enforced by Conditional Access; Xero not yet checked.",
+      "fix": "Confirm Xero enforces MFA for every user.",
+      "owner": "Finance lead",
+      "effort": "S"
+    },
+    {
+      "checkId": "af-unsupported-software",
+      "status": "fail",
+      "evidence": "One Windows Server 2012 R2 VM (end of extended support) is internet-connected.",
+      "source": { "kind": "tool", "detail": "Azure Resource Graph", "query": "resources | where type == 'microsoft.compute/virtualmachines' | project name, properties.storageProfile.imageReference", "at": "2026-12-10T13:45:00Z" },
+      "fix": "Migrate the legacy VM to a supported OS, or move it to a sub-set with all internet traffic blocked.",
+      "owner": "Sam Jones",
+      "effort": "L"
+    },
+    {
+      "checkId": "af-patch-14-days",
+      "status": "pass",
+      "evidence": "No critical or high updates outstanding beyond 14 days on 51 devices.",
+      "source": { "kind": "tool", "detail": "Intune / Azure Update Manager", "at": "2026-12-10T13:47:00Z" },
+      "answer": "Yes. Updates install automatically and the patch report shows nothing older than 14 days."
+    },
+    {
+      "checkId": "uac-separate-admin-accounts",
+      "status": "fail",
+      "evidence": "3 admins use their everyday account for Global Administrator.",
+      "fix": "Create dedicated admin accounts and move the role assignments to them.",
+      "owner": "Sam Jones",
+      "effort": "M"
+    },
+    {
+      "checkId": "mp-protection-in-place",
+      "status": "pass",
+      "evidence": "Defender for Endpoint onboarded on 51 of 51 devices.",
+      "source": { "kind": "agent", "detail": "Copilot in Azure", "at": "2026-12-10T13:50:00Z" },
+      "answer": "Yes. Microsoft Defender runs on every laptop and server."
+    }
+  ]
+}
