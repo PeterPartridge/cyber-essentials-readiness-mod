@@ -140,3 +140,17 @@ test('preparing for Cyber Essentials Plus adds its checks and says so', async ($
   expect(await ui.find({ type: 'Text', text: /external vulnerability scan/ })).toBeDefined()
   await ui.unmount()
 })
+
+test('pressing Start the check starts the interview, without going through /ce-check', async ($, on) => {
+  const project: Project = {}
+  const clock = seed(on, project)
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'start' })
+  await clock.settle()
+  expect(project.prompts ?? []).toHaveLength(1)
+  expect(project.prompts?.[0]).toContain('Cyber Essentials')
+  expect(project.toasts).toEqual(['Cyber Essentials: Starting the readiness interview.'])
+  expect(project.ran ?? []).toEqual([])
+  await ui.unmount()
+})
