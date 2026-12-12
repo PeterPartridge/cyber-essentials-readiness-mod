@@ -111,7 +111,7 @@
         },
         {
           "id": "sc-device-unlock-throttled",
-          "text": "Guessing a device unlock code is limited: the device locks or slows down after no more than ten wrong attempts.",
+          "text": "Guessing a device unlock code is limited: the device locks after no more than ten wrong attempts, or allows no more than ten guesses in five minutes.",
           "autoFail": false,
           "evidenceHint": "Intune / MDM lockout or wipe-after-attempts setting",
           "agentPromptTemplate": "intune"
@@ -202,7 +202,7 @@
         },
         {
           "id": "uac-password-protection",
-          "text": "Password sign-ins are protected against guessing, by MFA or by limiting attempts, and passwords are at least 12 characters, or at least 8 with common passwords blocked automatically, with no maximum length.",
+          "text": "Password sign-ins use MFA, or else meet both of these: guessing is limited (the account locks after no more than ten wrong attempts, or no more than ten guesses are allowed in five minutes), and passwords are at least 12 characters, or at least 8 with common passwords blocked automatically, with no maximum length.",
           "autoFail": false,
           "evidenceHint": "Password policy, lockout settings, banned-password list setting",
           "agentPromptTemplate": "entra-mfa"
