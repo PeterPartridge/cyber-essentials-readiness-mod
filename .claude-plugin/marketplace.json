@@ -1,0 +1,13 @@
+{
+  "name": "cyber-essentials-readiness-mod",
+  "description": "Cyber Essentials readiness: a live readiness panel and commands for UK organisations preparing for Cyber Essentials.",
+  "owner": {
+    "name": "Peter Partridge"
+  },
+  "plugins": [
+    {
+      "name": "cyber-essentials-readiness-mod",
+      "source": "./"
+    }
+  ]
+}
