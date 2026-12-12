@@ -10,7 +10,7 @@ It targets **Requirements for IT Infrastructure v3.3**, used with the
 > **This is a preparation aid, not certification. A senior person must still
 > sign off the real assessment.**
 
-<img src="docs/screenshot.png" alt="The Cyber Essentials panel showing the sample organisation as Not ready" width="400">
+<img src="docs/screenshot.png" alt="The Cyber Essentials panel: a red traffic light for the sample organisation, its must-pass checks and the five controls with their lights" width="400">
 
 _The panel with the sample data in `fixtures/sample-not-ready.json`, drawn from the mod's own render output. The Claude app's theme sets the exact colours and fonts._
 
@@ -25,10 +25,14 @@ _The panel with the sample data in `fixtures/sample-not-ready.json`, drawn from 
   couple of seconds of an answer being saved. It shows:
   - the organisation, requirements version, when it was last checked, and the
     renewal date with days left;
-  - the verdict, Ready or Not ready, with the number of failing checks;
-  - three auto-fail tiles (Cloud MFA, 14-day patching, Unsupported software);
-  - the five controls with counts and a progress bar, each opening to show its
-    checks with evidence, fix and owner;
+  - a **traffic light** for the whole organisation, with what it means and the
+    one thing to do next. **RED**: something fails. **AMBER**: nothing fails,
+    but some checks aren't answered yet. **GREEN**: every check passes;
+  - three must-pass tiles for the auto-fails (Cloud MFA, 14-day patching,
+    Unsupported software);
+  - the five controls, each with its own light, counts and progress bar. Press
+    one to drop down its checks, failing ones first, with evidence, fix and
+    owner; press it again, or **Hide** at the bottom, to close it;
   - **Worth checking:** things an assessor would query, such as a PASS that the
     inventory contradicts, stale evidence, a PASS with no written answer, text
     that looks like a secret, and scope gaps;
@@ -40,8 +44,8 @@ _The panel with the sample data in `fixtures/sample-not-ready.json`, drawn from 
 - **Cyber Essentials Plus:** tell Claude during the check, or set `"target": "ce-plus"`
   under `organisation` in `state.json`, to add the Plus audit checks.
 
-Status is always shown in words and icons (✓ PASS, ✗ FAIL, ? UNKNOWN), never by
-colour alone. The panel uses only the host theme's colours, so it works in light
+Status is always shown in words and icons (● RED, ● AMBER, ● GREEN; ✓ PASS,
+✗ FAIL, ? UNKNOWN), never by colour alone. The panel uses only the host theme's colours, so it works in light
 and dark themes.
 
 ## Install

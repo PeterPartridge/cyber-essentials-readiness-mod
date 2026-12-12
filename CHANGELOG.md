@@ -3,6 +3,18 @@
 All notable changes to this project are written down here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-12
+
+### Changed
+
+- The pane uses traffic lights. The verdict is RED, AMBER or GREEN, says what
+  that means in a sentence and names the one thing to do next. Each control has
+  its own light.
+- The control drop-downs say how to open and close them, list failing checks
+  first, then unknown, then passing, show passing checks more briefly, and end
+  with a **Hide** button.
+- The auto-fail tiles are headed "Must-pass checks (auto-fails)".
+
 ## [0.2.0] - 2026-12-12
 
 ### Changed
