@@ -3,7 +3,9 @@
 import type { On } from 'claude-code'
 import { mock, type MockClock } from 'claude-code/testing'
 
-import { FILES } from './data.gen'
+import { FILES, SAMPLE_PNG_BASE64 } from './data.gen'
+
+export { SAMPLE_PNG_BASE64 }
 
 export const TODAY_MS = Date.parse('2026-12-12T09:00:00Z')
 export const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
@@ -37,7 +39,13 @@ export type Project = {
   written?: Record<string, string>
   /** Commands the engine lists, beside the mod's own (a skill's name, say). */
   commands?: string[]
+  /** Binary project files as base64, by path relative to the project. */
+  binary?: Record<string, string>
+  /** Where a path really leads once links resolve, when not where it says. */
+  links?: Record<string, string>
 }
+
+export const PROJECT_ROOT = '/project'
 
 const isState = (path: string): boolean => path === '.ce-readiness/state.json' || path.endsWith('/.ce-readiness/state.json')
 const projectFile = (project: Project, path: string): string | undefined =>
@@ -92,12 +100,20 @@ export function seed(on: On, project: Project): MockClock {
     return {}
   })
   on('fs.stat', (_, e) => {
+    const relative = Object.keys({ ...project.binary, '.ce-readiness/evidence': '' }).find(name => e.path === name || e.path.endsWith(`/${name}`))
+    if (relative !== undefined) {
+      const isDir = relative === '.ce-readiness/evidence'
+      const size = isDir ? 0 : atob(project.binary![relative]!).length
+      return { value: { kind: isDir ? 'dir' : 'file', size, mtimeMs: 1, isLink: false, realPath: project.links?.[relative] ?? `${PROJECT_ROOT}/${relative}` } }
+    }
     if (isState(e.path) && project.state !== undefined) {
       return { value: { kind: 'file', size: project.state.length, mtimeMs: project.mtimeMs ?? 1, isLink: false } }
     }
     throw Object.assign(new Error(`ENOENT: ${e.path}`), { code: 'ENOENT' })
   })
   on('fs.read', (_, e) => {
+    const binary = Object.entries(project.binary ?? {}).find(([name]) => e.path === name || e.path.endsWith(`/${name}`))?.[1]
+    if (binary !== undefined && e.as === 'bytes') return { value: { base64: binary } }
     if (isState(e.path) && project.state !== undefined) return { value: project.state }
     const own = projectFile(project, e.path)
     if (own !== undefined) return { value: own }

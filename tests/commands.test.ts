@@ -72,7 +72,7 @@ test('/ce-check without the skill starts the built-in interview with every check
 test('/ce-check resumes from an existing state and skips the .gitignore offer when it is done', async ($, on) => {
   const project: Project = {
     state: fixture('sample-not-ready.json'),
-    files: { '.gitignore': 'node_modules/\n.ce-readiness/\nCyber Essentials evidence pack - *.docx\nce-readiness-report.md\n' },
+    files: { '.gitignore': 'node_modules/\n.ce-readiness/\nCyber Essentials evidence pack - *.docx\nce-readiness-report.md\nce-readiness-state-*.json\n' },
   }
   const clock = seed(on, project)
   await $.session.start(start)
