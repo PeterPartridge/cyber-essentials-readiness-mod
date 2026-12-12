@@ -32,7 +32,9 @@ _The panel with the sample data in `fixtures/sample-not-ready.json`, drawn from 
     Unsupported software);
   - the five controls, each with its own light, counts and progress bar. Press
     one to drop down its checks, failing ones first, with evidence, fix and
-    owner; press it again, or **Hide** at the bottom, to close it;
+    owner; press it again, or **Hide** at the bottom, to close it. Every check
+    that fails or is unknown has an **Answer this check** button: Claude goes
+    through that one check with you and saves your new answer;
   - **Worth checking:** things an assessor would query, such as a PASS that the
     inventory contradicts, stale evidence, a PASS with no written answer, text
     that looks like a secret, and scope gaps;

@@ -3,6 +3,20 @@
 All notable changes to this project are written down here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-12
+
+### Added
+
+- An **Answer this check** button on every check that fails or is unknown. It
+  starts a short interview about that one check: what's recorded now, what has
+  changed, then a save of that check alone. Recorded text is passed to Claude as
+  data, in a block it cannot break out of.
+
+### Changed
+
+- The interview's ground rules live in one file, `prompts/session/ground-rules.md`,
+  shared by the full check and the one-check interview.
+
 ## [0.3.0] - 2026-12-12
 
 ### Changed
