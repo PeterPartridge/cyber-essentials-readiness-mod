@@ -51,7 +51,7 @@ whose state file names an older `rulesVersion`, so they know to re-check.
 | `schema/` | JSON Schemas for the rules, the Plus overlay and the state file |
 | `prompts/` | Agent prompt templates, referenced by a check's `agentPromptTemplate`; `prompts/session/` holds the prompts the mod gives Claude itself |
 | `hooks/register.tsx` | The mod's entry point: the commands, the tools Claude saves answers with, and the panel |
-| `src/` | Where answers live (`location.ts`), saving them (`tools.ts`, `merge.ts`), loading, verdict, advisories, panel, commands, and building the pack (`pack.ts`, `export.ts`) |
+| `src/` | Where answers live (`location.ts`), saving them (`tools.ts`, `merge.ts`), loading, verdict, advisories, panel, commands, and building the pack (`pack.ts`, `export/`) |
 | `vendor/docx.mjs` | The `docx` package bundled into one file (`npm run vendor` rebuilds it) |
 | `tests/unit/` | Node tests (`npm run test:unit`) |
 | `tests/*.test.ts(x)` | Engine tests run by `claude plugin test .` |
