@@ -1,0 +1,107 @@
+import { expect, test } from 'claude-code/testing'
+
+import { fixture, PANE, seed, SURFACES, type Project } from './kit'
+
+const start = { cwd: '/project', surface: 'desktop', isInteractive: true } as const
+
+test('with no state file, the pane shows its empty state on every surface', async ($, on) => {
+  seed(on, {})
+  await $.session.start(start)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect((await ui.find({ type: 'Text', text: /No check has been run/ }))?.text).toContain('Cyber Essentials')
+    expect(await ui.find({ key: 'start' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Auto-fails/ })).toBeUndefined()
+    await ui.unmount()
+  }
+})
+
+test('the sample shows Not ready, the auto-fail tiles in words and the renewal', async ($, on) => {
+  seed(on, { state: fixture('sample-not-ready.json') })
+  await $.session.start(start)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect((await ui.find({ type: 'Text', text: /Not ready/ }))?.text).toBe('✗ Not ready: 3 failing, 23 unknown')
+    expect(await ui.find({ type: 'Text', text: 'Example Widgets Ltd' })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /renews/ }))?.text).toBe('Certificate renews 6 Mar 2027 · 84 days left')
+    expect(await ui.findAll({ type: 'Text', text: '✗ FAIL' })).toHaveLength(2)
+    expect(await ui.findAll({ type: 'Text', text: '✓ PASS' })).toHaveLength(1)
+    expect(await ui.find({ type: 'Text', text: /53 devices/ })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('pressing a control shows its checks with evidence, fix and owner, and pressing again hides them', async ($, on) => {
+  seed(on, { state: fixture('sample-not-ready.json') })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /dedicated admin accounts/ })).toBeUndefined()
+  await ui.press({ key: 'control-user-access-control' })
+  expect((await ui.find({ type: 'Text', text: /^Fix: Create dedicated/ }))?.text).toBe(
+    'Fix: Create dedicated admin accounts and move the role assignments to them.',
+  )
+  expect(await ui.find({ type: 'Text', text: /^Evidence: 3 admins/ })).toBeDefined()
+  await ui.press({ key: 'control-user-access-control' })
+  expect(await ui.find({ type: 'Text', text: /^Fix: Create dedicated/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('all checks passing shows Ready', async ($, on) => {
+  seed(on, { state: fixture('all-pass.json') })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Ready/ }))?.text).toBe('✓ Ready')
+  expect(await ui.findAll({ type: 'Text', text: '✓ PASS' })).toHaveLength(3)
+  await ui.unmount()
+})
+
+for (const name of ['invalid-json.json', 'invalid-schema.json']) {
+  test(`an invalid state file (${name}) shows a clear message rather than crashing`, async ($, on) => {
+    seed(on, { state: fixture(name) })
+    await $.session.start(start)
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    expect(await ui.find({ type: 'Text', text: /can't be used/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Not ready/ })).toBeUndefined()
+    await ui.unmount()
+  })
+}
+
+test('state made with older rules warns', async ($, on) => {
+  seed(on, { state: fixture('old-rules.json') })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /v3\.2/ }))?.text).toContain('v3.3 is now in force')
+  await ui.unmount()
+})
+
+test('text from the state file is drawn as text, never as markup', async ($, on) => {
+  const state = JSON.parse(fixture('sample-not-ready.json'))
+  state.organisation.name = '<b>[click](javascript:alert(1))</b>'
+  seed(on, { state: JSON.stringify(state) })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: '<b>[click](javascript:alert(1))</b>' })).toBeDefined()
+  expect(await ui.find({ type: 'Markdown' })).toBeUndefined()
+  expect(await ui.find({ type: 'Link' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('dropping a state file in updates the pane at the next poll, with no restart', async ($, on) => {
+  const project: Project = {}
+  const clock = seed(on, project)
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ key: 'start' })).toBeDefined()
+
+  project.state = fixture('sample-not-ready.json')
+  await clock.advance(2000)
+  await clock.settle()
+  expect(await ui.find({ type: 'Text', text: /Not ready/ })).toBeDefined()
+
+  project.state = fixture('all-pass.json')
+  project.mtimeMs = 2
+  await clock.advance(2000)
+  await clock.settle()
+  expect((await ui.find({ type: 'Text', text: /Ready/ }))?.text).toBe('✓ Ready')
+  await ui.unmount()
+})

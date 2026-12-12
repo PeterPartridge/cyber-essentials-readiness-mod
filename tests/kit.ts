@@ -1,0 +1,59 @@
+// Stands in for the engine beneath the mod in its own tests: a project
+// folder holding (or not) .ce-readiness/state.json, the mod's files, a clock.
+import type { On } from 'claude-code'
+import { mock, type MockClock } from 'claude-code/testing'
+
+import { FILES } from './data.gen'
+
+export const TODAY_MS = Date.parse('2026-12-12T09:00:00Z')
+export const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
+
+export const PANE = {
+  plugin: 'cyber-essentials-readiness-mod',
+  component: 'Pane',
+  requestId: 'ce-readiness',
+  props: {
+    title: 'Cyber Essentials',
+    isFocused: false,
+    bodyColumns: 36,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 40 },
+    view: {},
+  },
+} as const
+
+export type Project = { state?: string; mtimeMs?: number; written?: Map<string, string>; removed?: string[] }
+
+const isState = (path: string): boolean => path === '.ce-readiness/state.json' || path.endsWith('/.ce-readiness/state.json')
+
+/** The mod's own file for an absolute path under its root, by its tail. */
+const modFile = (path: string): string | undefined =>
+  Object.keys(FILES).find(name => path.endsWith(`/${name}`)) ?? undefined
+
+export const fixture = (name: string): string => FILES[`fixtures/${name}`]!
+
+/** Answers the engine calls the mod makes; the clock it hands back advances time. */
+export function seed(on: On, project: Project): MockClock {
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('fs.list', (_, e) => ({
+    value: Object.keys(FILES)
+      .filter(name => e.path.endsWith(`/${name.split('/')[0]}`) && name.split('/').length === 2)
+      .map(name => ({ name: name.split('/')[1]!, kind: 'file', size: 1, mtimeMs: 0, isLink: false })),
+  }))
+  on('fs.exists', (_, e) => ({ value: isState(e.path) ? project.state !== undefined : modFile(e.path) !== undefined }))
+  on('fs.stat', (_, e) => {
+    if (isState(e.path) && project.state !== undefined) {
+      return { value: { kind: 'file', size: project.state.length, mtimeMs: project.mtimeMs ?? 1, isLink: false } }
+    }
+    throw Object.assign(new Error(`ENOENT: ${e.path}`), { code: 'ENOENT' })
+  })
+  on('fs.read', (_, e) => {
+    if (isState(e.path) && project.state !== undefined) return { value: project.state }
+    const name = modFile(e.path)
+    if (name) return { value: FILES[name]! }
+    throw Object.assign(new Error(`ENOENT: ${e.path}`), { code: 'ENOENT' })
+  })
+  return mock.clock(on, { now: TODAY_MS })
+}

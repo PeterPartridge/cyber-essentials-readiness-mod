@@ -8,6 +8,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "test": "npm run test:unit && npm run test:mod",
+    "gen": "node scripts/gen-test-data.mjs",
     "test:unit": "node --import ./tests/unit/resolve-ts.mjs --test \"tests/unit/*.spec.mjs\"",
     "test:mod": "claude plugin test .",
     "lint": "claude plugin validate --strict .",
