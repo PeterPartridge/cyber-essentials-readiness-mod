@@ -2,16 +2,21 @@
   "name": "cyber-essentials-readiness-mod",
   "version": "0.1.0",
   "private": true,
-  "description": "Development tooling for the Cyber Essentials readiness mod. The mod itself has no runtime dependencies.",
+  "description": "Development tooling for the Cyber Essentials readiness mod. The mod itself needs no install step: docx is vendored.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "test": "npm run test:unit && npm run test:mod",
     "gen": "node scripts/gen-test-data.mjs",
     "test:unit": "node --import ./tests/unit/resolve-ts.mjs --test \"tests/unit/*.spec.mjs\"",
     "test:mod": "claude plugin test .",
     "lint": "claude plugin validate --strict .",
+    "check:schemas": "node scripts/validate-schemas.mjs",
+    "check:network": "node scripts/check-no-network.mjs",
+    "check": "npm run lint && npm run check:schemas && npm run check:network && npm test",
     "vendor": "node scripts/vendor-docx.mjs"
   },
   "devDependencies": {
