@@ -1,4 +1,4 @@
-import type { Check, Rules } from './types'
+import type { Check, Rules } from '../types'
 import { validate, type Schema } from './validate'
 
 const AUTO_FAIL_RULES = ['cloud-mfa', 'patch-14-days', 'unsupported-software'] as const

@@ -1,46 +1,6 @@
+import { plural } from './format'
 import { allChecks, compareVersions } from './rules'
-import type { AutoFailRuleId, Check, ControlId, Result, Rules, State, Status } from './types'
-
-export type CheckView = {
-  check: Check
-  controlId: ControlId
-  controlName: string
-  status: Status
-  result: Result | undefined
-}
-
-export type Counts = { pass: number; fail: number; unknown: number }
-
-export type ControlView = { id: ControlId; name: string; counts: Counts; checks: CheckView[] }
-
-export type AutoFailView = { id: AutoFailRuleId; name: string; status: Status; checks: CheckView[] }
-
-export type ScopeView = {
-  scope: 'whole' | 'partial' | 'unknown'
-  devices: { type: string; owner: string; count: number }[]
-  deviceTotal: number
-  cloudServices: number
-  networkDevices: number
-  legalEntities: number
-}
-
-export type Assessment = {
-  rulesVersion: string
-  questionSet: string
-  organisation: string
-  lastCheckedAt: string | undefined
-  renewal: { expiresOn: string; daysRemaining: number } | undefined
-  certificateStatus: 'none' | 'active' | 'expired' | 'unknown'
-  isReady: boolean
-  counts: Counts
-  autoFails: AutoFailView[]
-  controls: ControlView[]
-  /** FAIL and UNKNOWN checks: auto-fails first, then FAIL before UNKNOWN, then rules order. */
-  gaps: CheckView[]
-  scope: ScopeView
-  /** Plain-English warnings: older rules, results naming no known check. */
-  warnings: string[]
-}
+import type { Assessment, CheckView, ControlView, Counts, Rules, ScopeView, State, Status } from '../types'
 
 const DAY_MS = 86_400_000
 
@@ -134,8 +94,6 @@ export const assess = (rules: Rules, state: State | undefined, today: string): A
     warnings,
   }
 }
-
-const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`
 
 /** "Not ready: 3 failing, 23 unknown", or "Ready". */
 export const verdictText = (assessment: Assessment): string => {

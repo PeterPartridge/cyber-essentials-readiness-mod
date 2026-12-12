@@ -1,4 +1,4 @@
-import type { State } from './types'
+import type { State } from '../types'
 import { validate, type Schema } from './validate'
 
 export const STATE_DIR = '.ce-readiness'
