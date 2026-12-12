@@ -18,7 +18,7 @@ import { fill } from './text'
 import { assess } from './verdict'
 
 type Engine = EngineInterface
-type Answer = { text: string; isTextDisplayOnly?: true }
+type Answer = { text: string; isTextDisplayOnly?: true; context?: string[] }
 
 export const SKILL = 'cyber-essentials-readiness'
 export const IGNORED = ['.ce-readiness/', 'Cyber Essentials evidence pack - *.docx', 'ce-readiness-report.md', 'ce-readiness-state-*.json'] as const
@@ -28,7 +28,11 @@ const CONFIRM_WITHIN_MS = 5 * 60_000
 // Starts over on a reload, so a reload asks for confirmation again.
 let resetAskedAt: number | undefined
 
-const say = (text: string): Answer => ({ text, isTextDisplayOnly: true })
+/**
+ * The person sees `text`; the model reads the same words as `context`. Without
+ * the context, a command run on Claude's behalf would answer Claude with nothing.
+ */
+const say = (text: string): Answer => ({ text, isTextDisplayOnly: true, context: [text] })
 
 /**
  * Submits a prompt just after the command returns: a command.run hook may not
@@ -53,10 +57,10 @@ export async function registerCommands($: Engine): Promise<void> {
 }
 
 /** What a command answers when it fails, rather than nothing. */
-export const failed = (command: string) => ({
-  text: `/${command} could not finish. The readiness files were not changed. Run claude --debug for the reason.`,
-  isTextDisplayOnly: true as const,
-})
+export const failed = (command: string) => {
+  const text = `/${command} could not finish. The readiness files were not changed. Run claude --debug for the reason.`
+  return { text, isTextDisplayOnly: true as const, context: [text] }
+}
 
 async function readText($: Engine, path: string): Promise<string | undefined> {
   try {
