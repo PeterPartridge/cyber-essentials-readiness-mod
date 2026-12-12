@@ -8,7 +8,7 @@ const ROOT = join(import.meta.dirname, '..')
 const OUT = 'tests/data.gen.ts'
 
 export const sources = () =>
-  ['rules', 'schema', 'fixtures', 'prompts'].flatMap(dir =>
+  ['rules', 'schema', 'fixtures', 'prompts', 'prompts/session'].flatMap(dir =>
     readdirSync(join(ROOT, dir)).filter(name => /\.(json|md)$/.test(name)).sort().map(name => `${dir}/${name}`),
   )
 

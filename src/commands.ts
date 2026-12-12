@@ -7,8 +7,9 @@ import type { Assessment, Snapshot } from '../types'
 import { advisoriesText } from './advisories'
 import { isoDay } from './format'
 import { currentRules, refresh } from './live'
+import { buildPrompt, GENERIC, parseTemplate, selectChecks } from './prompts'
 import { checksList, parseOwner, statusReport } from './reports'
-import { EVIDENCE_DIR, STATE_PATH } from './state'
+import { EVIDENCE_DIR, STATE_DIR, STATE_PATH } from './state'
 import { fill } from './text'
 import { assess } from './verdict'
 
@@ -41,6 +42,7 @@ export function runLater($: Engine, command: string, args: string): void {
 export async function registerCommands($: Engine): Promise<void> {
   await $.command.register({ name: 'ce-check', description: 'Start or resume the Cyber Essentials readiness interview' })
   await $.command.register({ name: 'ce-status', description: 'Show the readiness verdict, auto-fails and top gaps (add: owner <name>)' })
+  await $.command.register({ name: 'ce-prompts', description: 'Write evidence-gathering prompts for your own agent', argumentHint: '<check-id | control | all>' })
   await $.command.register({ name: 'ce-validate', description: 'Ask Claude to review your answers and evidence as an assessor would (add: rules)' })
   await $.command.register({ name: 'ce-reset', description: 'Clear the readiness state file, after you confirm' })
 }
@@ -116,7 +118,7 @@ export async function runCheck($: Engine, args = ''): Promise<Answer> {
   if (failed && snapshot.kind === 'no-rules') return failed
   const a = await assessmentFor($, snapshot)
   if (!a) return say('The mod\'s rules could not be read.')
-  const template = await $.fs.read(`${$.plugin.root}/prompts/interview.md`)
+  const template = await $.fs.read(`${$.plugin.root}/prompts/session/interview.md`)
   const resume =
     snapshot.kind === 'ok'
       ? `We have started before: ${STATE_PATH} exists. Read it first, keep what is there, and carry on from the checks that are still UNKNOWN.`
@@ -143,7 +145,7 @@ export async function runValidate($: Engine, args = ''): Promise<Answer> {
   if (args.trim() === 'rules') {
     const rules = await currentRules($)
     if (!('rules' in rules)) return problem({ kind: 'no-rules', errors: rules.errors })!
-    const template = await $.fs.read(`${$.plugin.root}/prompts/validate-rules.md`)
+    const template = await $.fs.read(`${$.plugin.root}/prompts/session/validate-rules.md`)
     submitLater(
       $, fill(template, {
         rulesVersion: rules.rules.version,
@@ -156,7 +158,7 @@ export async function runValidate($: Engine, args = ''): Promise<Answer> {
   if (snapshot.kind === 'missing') return say('No readiness check to validate yet. Run /ce-check first.')
   if (snapshot.kind !== 'ok') return problem(snapshot) ?? say('The readiness file is still loading. Try again.')
   const state = (await readText($, STATE_PATH)) ?? '{}'
-  const template = await $.fs.read(`${$.plugin.root}/prompts/validate.md`)
+  const template = await $.fs.read(`${$.plugin.root}/prompts/session/validate.md`)
   submitLater(
     $, fill(template, {
       rulesVersion: snapshot.assessment.rulesVersion,
@@ -167,4 +169,28 @@ export async function runValidate($: Engine, args = ''): Promise<Answer> {
     }),
   )
   return say('Asked Claude to review your answers and evidence. It will not change anything without your yes.')
+}
+
+export const PROMPTS_DIR = `${STATE_DIR}/prompts`
+
+export async function runPrompts($: Engine, args = ''): Promise<Answer> {
+  const rules = await currentRules($)
+  if (!('rules' in rules)) return problem({ kind: 'no-rules', errors: rules.errors })!
+  const root = `${$.plugin.root}/prompts`
+  const names = (await $.fs.list(root)).filter(entry => entry.kind === 'file' && entry.name.endsWith('.md')).map(entry => entry.name.slice(0, -3))
+  const selection = selectChecks(args, rules.rules, names)
+  if ('error' in selection) return say(selection.error)
+  const sections: string[] = []
+  for (const group of selection.groups) {
+    const template = parseTemplate(group.template, await $.fs.read(`${root}/${group.template}.md`))
+    if (typeof template === 'string') return say(`The mod's prompt template is broken: ${template}`)
+    const prompt = buildPrompt(template, group.checks, rules.rules.version)
+    // Kept for Appendix B of the evidence pack: the prompts used to gather evidence.
+    await $.fs.write(`${PROMPTS_DIR}/${group.template}.md`, `${prompt}\n`)
+    sections.push(`### ${template.title}${group.template === GENERIC ? ' (no specific template)' : ''}\n\n~~~~text\n${prompt}\n~~~~`)
+  }
+  return say(
+    `Paste each prompt into your own agent (Copilot in Azure, GitHub Copilot, Claude Code). ` +
+      `Each asks for read-only queries and a table back. Copies are saved in ${PROMPTS_DIR}/.\n\n${sections.join('\n\n')}`,
+  )
 }
