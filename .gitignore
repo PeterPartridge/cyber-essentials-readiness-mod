@@ -4,3 +4,4 @@ node_modules/
 .ce-readiness/
 Cyber Essentials evidence pack - *.docx
 ce-readiness-report.md
+ce-readiness-state-*.json

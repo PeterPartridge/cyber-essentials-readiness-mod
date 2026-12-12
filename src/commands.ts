@@ -3,13 +3,17 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import type { Assessment, Snapshot } from '../types'
+import type { Assessment, Snapshot, State } from '../types'
+import { packBase64, type EmbeddedImage } from './export/docx'
+import { imageInfo, looksLikeImage } from './export/images'
+import { markdownReport } from './export/markdown'
+import { packModel } from './export/model'
 import { advisoriesText } from './advisories'
 import { isoDay } from './format'
 import { currentRules, refresh } from './live'
 import { buildPrompt, GENERIC, parseTemplate, selectChecks } from './prompts'
 import { checksList, parseOwner, statusReport } from './reports'
-import { EVIDENCE_DIR, STATE_DIR, STATE_PATH } from './state'
+import { EVIDENCE_DIR, isEvidencePath, STATE_DIR, STATE_PATH } from './state'
 import { fill } from './text'
 import { assess } from './verdict'
 
@@ -17,7 +21,7 @@ type Engine = EngineInterface
 type Answer = { text: string; isTextDisplayOnly?: true }
 
 export const SKILL = 'cyber-essentials-readiness'
-export const IGNORED = ['.ce-readiness/', 'Cyber Essentials evidence pack - *.docx', 'ce-readiness-report.md'] as const
+export const IGNORED = ['.ce-readiness/', 'Cyber Essentials evidence pack - *.docx', 'ce-readiness-report.md', 'ce-readiness-state-*.json'] as const
 const CONFIRM_WITHIN_MS = 5 * 60_000
 
 
@@ -44,6 +48,7 @@ export async function registerCommands($: Engine): Promise<void> {
   await $.command.register({ name: 'ce-status', description: 'Show the readiness verdict, auto-fails and top gaps (add: owner <name>)' })
   await $.command.register({ name: 'ce-prompts', description: 'Write evidence-gathering prompts for your own agent', argumentHint: '<check-id | control | all>' })
   await $.command.register({ name: 'ce-validate', description: 'Ask Claude to review your answers and evidence as an assessor would (add: rules)' })
+  await $.command.register({ name: 'ce-export', description: 'Write the Word evidence pack, Markdown report and a copy of the state', argumentHint: '[md]' })
   await $.command.register({ name: 'ce-reset', description: 'Clear the readiness state file, after you confirm' })
 }
 
@@ -192,5 +197,90 @@ export async function runPrompts($: Engine, args = ''): Promise<Answer> {
   return say(
     `Paste each prompt into your own agent (Copilot in Azure, GitHub Copilot, Claude Code). ` +
       `Each asks for read-only queries and a table back. Copies are saved in ${PROMPTS_DIR}/.\n\n${sections.join('\n\n')}`,
+  )
+}
+
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024
+
+/**
+ * Reads one image attachment for the pack, only if it really is a file inside
+ * .ce-readiness/evidence/ once links and ".." are resolved. Answers the image,
+ * or why it was left out.
+ */
+export async function readEvidenceImage($: Engine, path: string, evidenceRoot: string | undefined): Promise<EmbeddedImage | string> {
+  if (!isEvidencePath(path) || evidenceRoot === undefined) return `left out: not inside ${EVIDENCE_DIR}`
+  try {
+    const stat = await $.fs.stat(path, { resolve: true })
+    if (stat.kind !== 'file' || !stat.realPath?.startsWith(`${evidenceRoot}/`)) return `left out: not a file inside ${EVIDENCE_DIR}`
+    if (stat.size > MAX_IMAGE_BYTES) return 'left out: larger than 4 MB'
+    const { base64 } = await $.fs.read(path, { as: 'bytes' })
+    const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0))
+    const info = imageInfo(bytes)
+    return info ? { bytes, info } : 'left out: not a PNG, JPEG, GIF or BMP image'
+  } catch {
+    return 'left out: file not found'
+  }
+}
+
+async function savedPrompts($: Engine): Promise<{ title: string; text: string }[]> {
+  try {
+    const entries = await $.fs.list(PROMPTS_DIR)
+    const prompts: { title: string; text: string }[] = []
+    for (const entry of entries.filter(one => one.kind === 'file' && one.name.endsWith('.md')).sort((a, b) => a.name.localeCompare(b.name))) {
+      prompts.push({ title: `Agent prompt: ${entry.name.slice(0, -3)}`, text: (await $.fs.read(`${PROMPTS_DIR}/${entry.name}`)).trim() })
+    }
+    return prompts
+  } catch {
+    return []
+  }
+}
+
+export async function runExport($: Engine, args = ''): Promise<Answer> {
+  const snapshot = await refresh($)
+  if (snapshot.kind === 'missing') return say('Nothing to export yet. Run /ce-check first.')
+  if (snapshot.kind !== 'ok') return problem(snapshot) ?? say('The readiness file is still loading. Try again.')
+  const stateText = (await readText($, STATE_PATH)) ?? '{}'
+  const state = JSON.parse(stateText) as State
+  const generatedOn = isoDay(await $.clock.now())
+  const wantsWord = args.trim().toLowerCase() !== 'md'
+
+  const images: Record<string, EmbeddedImage> = {}
+  const notes: Record<string, string> = {}
+  if (wantsWord) {
+    let evidenceRoot: string | undefined
+    try {
+      evidenceRoot = (await $.fs.stat(EVIDENCE_DIR.slice(0, -1), { resolve: true })).realPath
+    } catch {
+      evidenceRoot = undefined
+    }
+    for (const attachment of (state.results ?? []).flatMap(result => result.attachments ?? [])) {
+      if (!looksLikeImage(attachment.path) || attachment.path in images) continue
+      const image = await readEvidenceImage($, attachment.path, evidenceRoot)
+      if (typeof image === 'string') notes[attachment.path] = image
+      else images[attachment.path] = image
+    }
+  }
+
+  const model = packModel({ assessment: snapshot.assessment, state, generatedOn, notes, prompts: await savedPrompts($) })
+  const written: string[] = []
+  if (wantsWord) {
+    await $.fs.write(model.fileName, { base64: await packBase64(model, images) })
+    written.push(`- ${model.fileName} (${Object.keys(images).length} screenshot${Object.keys(images).length === 1 ? '' : 's'} embedded)`)
+  }
+  await $.fs.write('ce-readiness-report.md', markdownReport(model))
+  written.push('- ce-readiness-report.md')
+  const copy = `ce-readiness-state-${generatedOn}.json`
+  await $.fs.write(copy, stateText)
+  written.push(`- ${copy}`)
+  const skipped = Object.entries(notes).map(([path, note]) => `- ${path}: ${note}`)
+  return say(
+    [
+      'Written to the project folder:',
+      ...written,
+      ...(skipped.length > 0 ? ['', 'Attachments not embedded:', ...skipped] : []),
+      '',
+      'These files map your security weaknesses. Keep them out of git (they are in the suggested .gitignore lines) and share them only with the people preparing the assessment.',
+      ...(wantsWord ? ['When Word asks to update fields on opening, choose Yes: that fills the table of contents.'] : []),
+    ].join('\n'),
   )
 }
