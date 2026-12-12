@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { parseOwner, statusReport } from '../../src/reports.ts'
-import { fill, md, unfilled } from '../../src/text.ts'
+import { fenced, fill, md, unfilled } from '../../src/text.ts'
 import { assess } from '../../src/verdict.ts'
 import { readJson } from './helpers.mjs'
 
@@ -53,4 +53,11 @@ test('/ce-status escapes state values inside advisories', () => {
   const text = statusReport(assess(rules, state, '2026-12-12'))
   assert.match(text, /Contradiction/)
   assert.doesNotMatch(text, /\[evil\]\(https/)
+})
+
+test('fenced uses three backticks for plain text', () => assert.equal(fenced('a', 'json'), '```json\na\n```'))
+
+test('fenced uses a longer fence than any run of backticks inside', () => {
+  assert.equal(fenced('x\n```\ny'), '````\nx\n```\ny\n````')
+  assert.ok(fenced('`````').startsWith('``````\n'))
 })

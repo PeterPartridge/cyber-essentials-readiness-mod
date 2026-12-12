@@ -78,6 +78,7 @@ test('/ce-check without the skill starts the built-in interview with every check
   for (const id of CHECK_IDS) expect(prompt).toContain(`\`${id}\``)
   expect(prompt).toContain('Leave version control alone: never stage, commit or push anything')
   expect(prompt).not.toMatch(/Keep it out of git|Offer to add/)
+  expect(prompt).not.toMatch(/\{\{[a-zA-Z]+\}\}/)
   expect(prompt).toContain('1. **Where the answers live.** Ask me which folder on this computer')
   expect(prompt).toContain('call the `set_folder` tool with the full path')
   expect(prompt).toContain('call the `save_answers` tool')
