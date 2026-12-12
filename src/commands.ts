@@ -11,7 +11,8 @@ import { buildPrompt, GENERIC, parseTemplate, selectChecks } from './prompts'
 import { checksList, parseOwner, statusReport } from './reports'
 import { EVIDENCE, forgetFolder, inFolder, locate, PROMPTS, STATE_FILE } from './location'
 import { writeDocuments } from './pack'
-import { fill } from './text'
+import { fenced, fill } from './text'
+import { oneLine, STATUS } from './format'
 import { assess } from './verdict'
 
 type Engine = EngineInterface
@@ -128,7 +129,7 @@ export async function runCheck($: Engine, args = ''): Promise<Answer> {
   if (failed && snapshot.kind === 'no-rules') return failed
   const a = await assessmentFor($, snapshot)
   if (!a) return say('The mod\'s rules could not be read.')
-  const template = await $.fs.read(`${$.plugin.root}/prompts/session/interview.md`)
+  const [template, groundRules] = await Promise.all([readSessionPrompt($, 'interview'), readSessionPrompt($, 'ground-rules')])
   const folder = snapshot.kind === 'ok' || snapshot.kind === 'invalid' || snapshot.kind === 'missing' ? snapshot.folder : undefined
   const resume =
     snapshot.kind === 'ok'
@@ -141,6 +142,7 @@ export async function runCheck($: Engine, args = ''): Promise<Answer> {
       rulesVersion: a.rulesVersion,
       questionSet: a.questionSet,
       resume,
+      groundRules,
       location: locationStep(folder),
       schemaPath: `${$.plugin.root}/schema/state.schema.json`,
       evidenceDir: folder ? inFolder(folder, EVIDENCE) : `the ${EVIDENCE} folder inside the answers folder`,
@@ -155,6 +157,44 @@ export async function runCheck($: Engine, args = ''): Promise<Answer> {
  * $.command.run skips that plugin's command.run hooks, so running /ce-check
  * from the pane would never reach the mod.
  */
+/** One of the prompts the mod gives Claude itself, from prompts/session/. */
+async function readSessionPrompt($: Engine, name: string): Promise<string> {
+  return (await $.fs.read(`${$.plugin.root}/prompts/session/${name}.md`)).trimEnd()
+}
+
+/**
+ * Starts a short interview about one check, from its "Answer this check"
+ * button: what is recorded now, what has changed, then a save of that check
+ * alone. Returns what the toast says.
+ */
+export async function answerCheck($: Engine, checkId: string): Promise<string> {
+  const snapshot = await refresh($)
+  if (snapshot.kind !== 'ok') return 'There are no answers to update yet. Press Start the check first.'
+  const a = snapshot.assessment
+  const view = a.controls.flatMap(control => control.checks).find(candidate => candidate.check.id === checkId)
+  if (view === undefined) return 'That check is not in the current rules. Run /ce-check instead.'
+  const [template, groundRules] = await Promise.all([readSessionPrompt($, 'answer-check'), readSessionPrompt($, 'ground-rules')])
+  const { check, result } = view
+  submitLater(
+    $, fill(template, {
+      rulesVersion: a.rulesVersion,
+      questionSet: a.questionSet,
+      checkId: check.id,
+      control: view.controlName,
+      requirement: check.text,
+      mustPass: check.autoFail ? '- **Must-pass:** this is an auto-fail. If it fails, the whole assessment fails.\n' : '',
+      evidenceHint: check.evidenceHint,
+      statePath: inFolder(snapshot.folder, STATE_FILE),
+      current: result
+        ? fenced(JSON.stringify(result, null, 2), 'json')
+        : `Nothing is recorded yet: it counts as ${STATUS.unknown.word}.`,
+      evidenceDir: inFolder(snapshot.folder, EVIDENCE),
+      groundRules,
+    }),
+  )
+  return `Answering: ${oneLine(check.text, 80)}`
+}
+
 export async function startCheck($: Engine): Promise<void> {
   const answer = await runCheck($)
   $.ui.toast(`Cyber Essentials: ${answer.text}`)
