@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { failed, registerCommands, runCheck, runExport, runPrompts, runReset, runStatus, runValidate } from '../src/commands'
+import { failed, registerCommands, runCheck, startCheck, runExport, runPrompts, runReset, runStatus, runValidate } from '../src/commands'
 import { panelState, toggleControl, watch } from '../src/live'
 import { Panel, PANE_ID, PANE_TITLE } from '../src/panel'
 
@@ -24,7 +24,7 @@ export const register: Register = on => {
       ui={$.ui.resolve(e)}
       {...await panelState($)}
       onToggle={id => void toggleControl($, id)}
-      onStart={() => void $.command.run({ command: 'ce-check' })}
+      onStart={() => void startCheck($).catch(() => $.ui.toast('Cyber Essentials: the check could not be started. Type /ce-check instead.'))}
     />
   ))
 }

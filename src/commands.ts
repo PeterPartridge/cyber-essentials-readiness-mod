@@ -149,6 +149,16 @@ export async function runCheck($: Engine, args = ''): Promise<Answer> {
   return say(snapshot.kind === 'ok' ? 'Resuming the readiness interview.' : 'Starting the readiness interview.')
 }
 
+/**
+ * The pane's Start button. It calls runCheck itself: a plugin's own
+ * $.command.run skips that plugin's command.run hooks, so running /ce-check
+ * from the pane would never reach the mod.
+ */
+export async function startCheck($: Engine): Promise<void> {
+  const answer = await runCheck($)
+  $.ui.toast(`Cyber Essentials: ${answer.text}`)
+}
+
 export async function runValidate($: Engine, args = ''): Promise<Answer> {
   const snapshot = await refresh($)
   if (args.trim() === 'rules') {
