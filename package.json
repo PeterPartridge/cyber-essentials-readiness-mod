@@ -1,6 +1,6 @@
 {
   "name": "cyber-essentials-readiness-mod",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Development tooling for the Cyber Essentials readiness mod. The mod itself needs no install step: docx is vendored.",
   "license": "MIT",

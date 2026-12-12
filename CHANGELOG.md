@@ -3,6 +3,12 @@
 All notable changes to this project are written down here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-12
+
+### Fixed
+
+- The pane's **Start the check** button did nothing. It now starts the readiness interview.
+
 ## [0.1.1] - 2026-12-12
 
 ### Fixed
