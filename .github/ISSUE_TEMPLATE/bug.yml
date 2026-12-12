@@ -1,0 +1,37 @@
+name: Bug report
+description: Something in the mod doesn't work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Don't paste your state file, evidence or evidence pack here.** They describe your organisation's weaknesses. Use a made-up example instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command or part of the panel
+      placeholder: /ce-export, the status line, the panel's controls list…
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: The mod's version and `claude --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where you ran it
+      options: [Terminal, Desktop app, Other]
+  - type: textarea
+    id: example
+    attributes:
+      label: A made-up state file that shows the problem (optional)
+      render: json

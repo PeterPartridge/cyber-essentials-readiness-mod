@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Claude Code (validate and engine tests; no sign-in needed)
+        run: npm install -g @anthropic-ai/claude-code@2.1.346
+      - name: Lint (claude plugin validate --strict)
+        run: npm run lint
+      - name: Schema validation
+        run: npm run check:schemas
+      - name: No network
+        run: npm run check:network
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Engine tests
+        run: npm run test:mod

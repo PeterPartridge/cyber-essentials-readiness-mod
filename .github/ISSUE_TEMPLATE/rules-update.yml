@@ -1,0 +1,34 @@
+name: Rules update
+description: The requirements changed, or a check doesn't match them
+labels: [rules]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the change in your own words. **Don't paste IASME question wording**, which is IASME's copyright. Question numbers (for example A6.4) are fine.
+  - type: input
+    id: version
+    attributes:
+      label: Requirements version
+      placeholder: "3.3"
+    validations:
+      required: true
+  - type: input
+    id: checks
+    attributes:
+      label: Check ids affected
+      placeholder: uac-password-protection, af-cloud-mfa-users (or "new check")
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change
+      description: What the requirement says now, in your words, and what the check should say.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where it's published
+      description: The document and section, or a link on ncsc.gov.uk or iasme.co.uk.
+    validations:
+      required: true
