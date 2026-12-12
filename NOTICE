@@ -1,0 +1,18 @@
+Cyber Essentials readiness mod
+Copyright (c) 2026 Peter Partridge and contributors. Code licensed under MIT (see LICENSE).
+
+Cyber Essentials is a UK government scheme run by the National Cyber Security
+Centre (NCSC), with IASME as its delivery partner. This project is not
+affiliated with, endorsed by or approved by NCSC, IASME or any certification
+body. It uses no official logos or marks.
+
+The check text in rules/ is the contributors' own plain-English paraphrase of
+the publicly available Cyber Essentials requirements. It does not reproduce
+IASME's assessment question wording, which is IASME's copyright. Question
+numbers may be referenced for convenience only.
+
+This is a preparation aid, not certification. Passing every check here does
+not mean an organisation will pass the official assessment.
+
+Third-party code: vendor/docx.mjs bundles the docx package (MIT). Its licence
+and those of its bundled dependencies are in vendor/THIRD-PARTY-LICENSES.txt.
