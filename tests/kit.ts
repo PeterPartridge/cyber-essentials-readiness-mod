@@ -22,7 +22,13 @@ export const PANE = {
   },
 } as const
 
-export type Project = { state?: string; mtimeMs?: number; written?: Map<string, string>; removed?: string[] }
+export type Project = {
+  state?: string
+  mtimeMs?: number
+  /** Filled in by the stubs: every toast shown, and the status line as last set. */
+  toasts?: string[]
+  status?: string | undefined
+}
 
 const isState = (path: string): boolean => path === '.ce-readiness/state.json' || path.endsWith('/.ce-readiness/state.json')
 
@@ -36,6 +42,15 @@ export const fixture = (name: string): string => FILES[`fixtures/${name}`]!
 export function seed(on: On, project: Project): MockClock {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.toast', (_, e) => {
+    ;(project.toasts ??= []).push(e.text)
+    return { value: undefined }
+  })
+  on('ui.status', (_, e) => {
+    project.status = e.text
+    return { value: undefined }
+  })
+  mock.store(on)
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('fs.list', (_, e) => ({
     value: Object.keys(FILES)
