@@ -10,8 +10,9 @@ It targets **Requirements for IT Infrastructure v3.3**, used with the
 > **This is a preparation aid, not certification. A senior person must still
 > sign off the real assessment.**
 
-![Screenshot of the Cyber Essentials panel](docs/screenshot.png)
-<!-- Screenshot placeholder: add docs/screenshot.png -->
+<img src="docs/screenshot.png" alt="The Cyber Essentials panel showing the sample organisation as Not ready" width="400">
+
+_The panel with the sample data in `fixtures/sample-not-ready.json`, drawn from the mod's own render output. The Claude app's theme sets the exact colours and fonts._
 
 ## What it does
 
