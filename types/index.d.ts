@@ -125,8 +125,8 @@ declare module 'claude-code' {
       snapshot: Shaped<Snapshot>
       /** The control whose checks the panel shows, or null. */
       expanded: string | null
-      /** Auto-fail statuses last seen, to toast a change from PASS to FAIL. */
-      autoFailSeen: Shaped<Partial<Record<AutoFailRuleId, Status>>>
+      /** Auto-fail statuses last seen in this session, to toast one turning FAIL; null before the first look. */
+      autoFailSeen: Shaped<Partial<Record<AutoFailRuleId, Status>> | null>
     }
   }
 }

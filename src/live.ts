@@ -5,8 +5,9 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Snapshot } from '../types'
+import type { AutoFailRuleId, Snapshot, Status } from '../types'
 import { loadRules, snapshotOf, stateSignature, type RulesLoad } from './load'
+import { autoFailsOf, autoFailToast, renewalKey, renewalThreshold, renewalToast, statusFor } from './notices'
 
 export const POLL_MS = 2000
 
@@ -15,6 +16,11 @@ export const POLL_MS = 2000
 export const snapshot = atom({ plugin: 'cyber-essentials-readiness-mod', key: 'snapshot' } as const, { kind: 'loading' } as Snapshot, {
   shape: 'snapshot-1',
 })
+export const autoFailSeen = atom(
+  { plugin: 'cyber-essentials-readiness-mod', key: 'autoFailSeen' } as const,
+  null as Partial<Record<AutoFailRuleId, Status>> | null,
+  { shape: 'auto-fail-seen-1' },
+)
 export const expanded = atom({ plugin: 'cyber-essentials-readiness-mod', key: 'expanded' } as const, null as string | null)
 
 // Module variables start over on a reload, so the first poll after one reads afresh.
@@ -26,7 +32,24 @@ export async function refresh($: EngineInterface): Promise<Snapshot> {
   rules ??= await loadRules($)
   const next = await snapshotOf($, rules)
   await update($, snapshot, () => next)
+  await notify($, next)
   return next
+}
+
+/** The status line, and the toasts a change calls for. */
+export async function notify($: EngineInterface, next: Snapshot): Promise<void> {
+  $.ui.status(statusFor(next))
+  const before = await read($, autoFailSeen)
+  const toast = autoFailToast(before, next)
+  if (toast !== undefined) $.ui.toast(toast)
+  await update($, autoFailSeen, () => autoFailsOf(next))
+  if (next.kind !== 'ok') return
+  const threshold = renewalThreshold(next.assessment)
+  if (threshold === undefined) return
+  const key = renewalKey(next.assessment, threshold)
+  if ((await $.store.get(key)) !== undefined) return
+  await $.store.set(key, true)
+  $.ui.toast(renewalToast(next.assessment))
 }
 
 /** Refreshes only when the state file changed since the last look. */
