@@ -1,0 +1,6 @@
+node_modules/
+.claude-plugin/types/
+# Readiness data is an attacker-useful map of weaknesses. Never commit it.
+.ce-readiness/
+Cyber Essentials evidence pack - *.docx
+ce-readiness-report.md

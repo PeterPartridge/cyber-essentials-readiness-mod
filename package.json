@@ -1,0 +1,21 @@
+{
+  "name": "cyber-essentials-readiness-mod",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Development tooling for the Cyber Essentials readiness mod. The mod itself has no runtime dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "npm run test:unit && npm run test:mod",
+    "test:unit": "node --import ./tests/unit/resolve-ts.mjs --test \"tests/unit/*.spec.mjs\"",
+    "test:mod": "claude plugin test .",
+    "lint": "claude plugin validate --strict .",
+    "vendor": "node scripts/vendor-docx.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "docx": "9.16.2",
+    "esbuild": "0.28.2"
+  }
+}
