@@ -76,7 +76,7 @@ test('saving answers writes state.json in the folder, updates the pane and build
   expect(written(project, `${FOLDER}/ce-readiness-report.md`)).toContain('`af-cloud-mfa-admins`')
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: 'Acme Ltd' })).toBeDefined()
-  expect((await ui.find({ type: 'Text', text: /Not ready/ }))?.text).toMatch(/^✗ Not ready: 1 failing/)
+  expect((await ui.find({ type: 'Text', text: /Not ready/ }))?.text).toMatch(/^● RED · Not ready: 1 failing/)
   expect((await ui.find({ type: 'Text', text: /^Answers and evidence pack/ }))?.text).toBe(`Answers and evidence pack: ${FOLDER}`)
   await ui.unmount()
 })

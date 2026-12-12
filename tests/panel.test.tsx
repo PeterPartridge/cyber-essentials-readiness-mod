@@ -21,7 +21,7 @@ test('the sample shows Not ready, the auto-fail tiles in words and the renewal',
   await $.session.start(start)
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    expect((await ui.find({ type: 'Text', text: /Not ready/ }))?.text).toBe('✗ Not ready: 3 failing, 23 unknown')
+    expect((await ui.find({ type: 'Text', text: /Not ready/ }))?.text).toBe('● RED · Not ready: 3 failing, 23 unknown')
     expect(await ui.find({ type: 'Text', text: 'Example Widgets Ltd' })).toBeDefined()
     expect((await ui.find({ type: 'Text', text: /renews/ }))?.text).toBe('Certificate renews 6 Mar 2027 · 84 days left')
     expect(await ui.findAll({ type: 'Text', text: '✗ FAIL' })).toHaveLength(2)
@@ -50,7 +50,7 @@ test('all checks passing shows Ready', async ($, on) => {
   seed(on, { state: fixture('all-pass.json') })
   await $.session.start(start)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /Ready/ }))?.text).toBe('✓ Ready')
+  expect((await ui.find({ type: 'Text', text: /Ready/ }))?.text).toBe('● GREEN · Ready')
   expect(await ui.findAll({ type: 'Text', text: '✓ PASS' })).toHaveLength(3)
   await ui.unmount()
 })
@@ -102,7 +102,7 @@ test('dropping a state file in updates the pane at the next poll, with no restar
   project.mtimeMs = 2
   await clock.advance(2000)
   await clock.settle()
-  expect((await ui.find({ type: 'Text', text: /Ready/ }))?.text).toBe('✓ Ready')
+  expect((await ui.find({ type: 'Text', text: /Ready/ }))?.text).toBe('● GREEN · Ready')
   await ui.unmount()
 })
 
@@ -134,7 +134,7 @@ test('preparing for Cyber Essentials Plus adds its checks and says so', async ($
   await $.session.start(start)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await ui.find({ type: 'Text', text: /Requirements v3\.3/ }))?.text).toMatch(/^Cyber Essentials Plus · /)
-  expect((await ui.find({ type: 'Text', text: /Not ready/ }))?.text).toBe('✗ Not ready: 3 failing, 29 unknown')
+  expect((await ui.find({ type: 'Text', text: /Not ready/ }))?.text).toBe('● RED · Not ready: 3 failing, 29 unknown')
   expect(await ui.find({ type: 'Text', text: /technical audit/ })).toBeDefined()
   await ui.press({ key: 'control-firewalls' })
   expect(await ui.find({ type: 'Text', text: /external vulnerability scan/ })).toBeDefined()
@@ -152,5 +152,52 @@ test('pressing Start the check starts the interview, without going through /ce-c
   expect(project.prompts?.[0]).toContain('Cyber Essentials')
   expect(project.toasts).toEqual(['Cyber Essentials: Starting the readiness interview.'])
   expect(project.ran ?? []).toEqual([])
+  await ui.unmount()
+})
+
+test('the verdict is a traffic light that says what it means and what to do next', async ($, on) => {
+  seed(on, { state: fixture('sample-not-ready.json') })
+  await $.session.start(start)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect(await ui.find({ type: 'Text', text: /^2 must-pass checks fail\. Fix them first/ })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /^Next: / }))?.text).toMatch(/^Next: .+\(.+\)$/)
+    expect(await ui.find({ type: 'Text', text: /something fails/ })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('each control shows its light and counts, and opens with failing checks first and a hide button', async ($, on) => {
+  seed(on, { state: fixture('sample-not-ready.json') })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const lights = (await ui.findAll({ type: 'Text', text: /^● (RED|AMBER|GREEN)$/ })).map(t => t.text)
+  expect(lights).toContain('● RED')
+  expect(lights).toContain('● AMBER')
+  expect(await ui.find({ type: 'Text', text: /^2 fail · 8 unknown · press to see 10 checks$/ })).toBeDefined()
+
+  await ui.press({ key: 'control-user-access-control' })
+  expect(await ui.find({ type: 'Text', text: /^2 fail · 8 unknown · press to hide$/ })).toBeDefined()
+  // The first three are the must-pass tiles; the rest are this control's checks, failing first.
+  const statuses = (await ui.findAll({ type: 'Text', text: /^(✗ FAIL|\? UNKNOWN|✓ PASS)$/ })).map(t => t.text).slice(3)
+  expect(statuses).toHaveLength(10)
+  expect(statuses.slice(0, 2)).toEqual(['✗ FAIL', '✗ FAIL'])
+  expect(statuses.slice(2).every(status => status === '? UNKNOWN')).toBe(true)
+  await ui.press({ key: 'hide-user-access-control' })
+  expect(await ui.find({ type: 'Text', text: /^Fix: Create dedicated/ })).toBeUndefined()
+  expect(await ui.find({ key: 'hide-user-access-control' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('all checks passing shows a green light and says it is ready', async ($, on) => {
+  seed(on, { state: fixture('all-pass.json') })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: 'Every check passes. You are ready for the assessment.' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Next: / })).toBeUndefined()
+  // Only the legend shows red and amber; all five controls are green.
+  expect(await ui.findAll({ type: 'Text', text: /^● RED$/ })).toHaveLength(1)
+  expect(await ui.findAll({ type: 'Text', text: /^● AMBER$/ })).toHaveLength(1)
+  expect(await ui.findAll({ type: 'Text', text: /^● GREEN$/ })).toHaveLength(6)
   await ui.unmount()
 })
