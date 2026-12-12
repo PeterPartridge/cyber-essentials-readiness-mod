@@ -17,6 +17,8 @@ export type Check = {
   autoFailRule?: AutoFailRuleId
   evidenceHint: string
   agentPromptTemplate: string | null
+  /** A Cyber Essentials Plus audit test, from the plus rules file. */
+  plus?: boolean
 }
 
 export type Control = { id: ControlId; name: string; checks: Check[] }
@@ -29,6 +31,23 @@ export type Rules = {
   note?: string
   autoFailRules: { id: AutoFailRuleId; name: string; text: string }[]
   controls: Control[]
+}
+
+/** rules/plus-v<version>.json: the extra checks of a Cyber Essentials Plus audit, by control. */
+export type PlusRules = {
+  version: string
+  level: 'plus'
+  source: string
+  note?: string
+  controls: { id: ControlId; checks: Check[] }[]
+}
+
+export type Target = 'ce' | 'ce-plus'
+
+export type Advisory = {
+  kind: 'contradiction' | 'stale' | 'no-answer' | 'secret' | 'scope'
+  checkId?: string
+  text: string
 }
 
 export type Status = 'pass' | 'fail' | 'unknown'
@@ -58,6 +77,8 @@ export type State = {
     legalEntities?: string[]
     scope?: 'whole' | 'partial'
     scopeJustification?: string
+    /** Which certificate the organisation is preparing for; Cyber Essentials when left out. */
+    target?: Target
   }
   certificate?: { status?: 'none' | 'active' | 'expired'; expiresOn?: string }
   lastCheckedAt?: string
@@ -94,6 +115,7 @@ export type ScopeView = {
 }
 
 export type Assessment = {
+  target: Target
   rulesVersion: string
   questionSet: string
   organisation: string
@@ -109,6 +131,8 @@ export type Assessment = {
   scope: ScopeView
   /** Plain-English warnings: older rules, results naming no known check. */
   warnings: string[]
+  /** What an assessor would query: contradictions, stale evidence, missing answers, possible secrets, scope. */
+  advisories: Advisory[]
 }
 
 /** What the panel, status line and toasts are drawn from. */

@@ -6,6 +6,8 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { Assessment, CheckView, ControlView, Snapshot } from '../types'
 import { formatDate, oneLine, plural, STATUS, statusLabel } from './format'
+import { advisoryLine } from './advisories'
+import { PLUS_NOTE, renewalTimeline, stepLabel } from './timeline'
 import { verdictText } from './verdict'
 
 export const PANE_ID = 'ce-readiness'
@@ -40,7 +42,7 @@ const Header = ({ ui, a }: { ui: Ui; a: Assessment }) => {
     <ui.Box flexDirection="column">
       <ui.Text bold wrap="wrap">{a.organisation}</ui.Text>
       <ui.Text dimColor wrap="wrap">
-        Requirements v{a.rulesVersion} ({a.questionSet})
+        {a.target === 'ce-plus' ? 'Cyber Essentials Plus · ' : ''}Requirements v{a.rulesVersion} ({a.questionSet})
         {a.lastCheckedAt ? ` · checked ${formatDate(a.lastCheckedAt)}` : ' · not checked yet'}
       </ui.Text>
       {renewal ? (
@@ -149,6 +151,34 @@ const Scope = ({ ui, a }: { ui: Ui; a: Assessment }) => {
   )
 }
 
+const Advisories = ({ ui, a }: { ui: Ui; a: Assessment }) =>
+  a.advisories.length === 0 ? null : (
+    <ui.Box flexDirection="column">
+      <Section ui={ui} title={`Worth checking (${a.advisories.length})`} />
+      {a.advisories.map((advisory, index) => (
+        <ui.Text key={`advisory-${index}`} color={advisory.kind === 'secret' ? 'error' : 'warning'} wrap="wrap">
+          ! {advisoryLine(advisory)}
+        </ui.Text>
+      ))}
+    </ui.Box>
+  )
+
+const Timeline = ({ ui, a }: { ui: Ui; a: Assessment }) => {
+  const steps = renewalTimeline(a.renewal)
+  if (steps.length === 0) return null
+  return (
+    <ui.Box flexDirection="column">
+      <Section ui={ui} title="Renewal timeline" />
+      {steps.map(step => (
+        <ui.Text key={`step-${step.days}`} bold={step.state === 'now'} dimColor={step.state === 'done'} wrap="wrap">
+          {stepLabel(step)}
+        </ui.Text>
+      ))}
+      {a.target === 'ce-plus' && <ui.Text dimColor wrap="wrap">{PLUS_NOTE}</ui.Text>}
+    </ui.Box>
+  )
+}
+
 const Empty = ({ ui, onStart }: Pick<Props, 'ui' | 'onStart'>) => (
   <ui.Box flexDirection="column">
     <ui.Text wrap="wrap">
@@ -210,6 +240,8 @@ export const Panel = ({ snapshot, ...props }: Props & { snapshot: Snapshot }) =>
           ))}
           <Verdict ui={ui} a={a} />
           <AutoFails ui={ui} a={a} />
+          <Advisories ui={ui} a={a} />
+          <Timeline ui={ui} a={a} />
           <Section ui={ui} title="Controls" />
           {a.controls.map(control => (
             <ControlRow

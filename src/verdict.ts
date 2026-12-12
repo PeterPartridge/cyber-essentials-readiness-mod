@@ -1,12 +1,10 @@
-import { plural } from './format'
+import { advisories } from './advisories'
+import { daysBetween, plural } from './format'
+
+export { daysBetween }
 import { allChecks, compareVersions } from './rules'
 import type { Assessment, CheckView, ControlView, Counts, Rules, ScopeView, State, Status } from '../types'
 
-const DAY_MS = 86_400_000
-
-/** Whole days from `today` (YYYY-MM-DD) to `date` (YYYY-MM-DD); negative once past. */
-export const daysBetween = (today: string, date: string): number =>
-  Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS)
 
 const tally = (views: readonly CheckView[]): Counts => ({
   pass: views.filter(view => view.status === 'pass').length,
@@ -79,6 +77,7 @@ export const assess = (rules: Rules, state: State | undefined, today: string): A
   const expiresOn = state?.certificate?.expiresOn
   const counts = tally(views)
   return {
+    target: state?.organisation?.target ?? 'ce',
     rulesVersion: rules.version,
     questionSet: rules.questionSet,
     organisation: state?.organisation?.name || 'Your organisation',
@@ -92,6 +91,7 @@ export const assess = (rules: Rules, state: State | undefined, today: string): A
     gaps,
     scope: scopeOf(state),
     warnings,
+    advisories: advisories({ controls }, state, today),
   }
 }
 

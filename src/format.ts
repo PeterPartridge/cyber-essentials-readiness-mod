@@ -28,3 +28,9 @@ export const oneLine = (text: string, max = 140): string => {
   const line = text.split(/\r?\n/, 1)[0]?.trim() ?? ''
   return line.length > max ? `${line.slice(0, max - 1)}…` : line
 }
+
+const DAY_MS = 86_400_000
+
+/** Whole days from `today` (YYYY-MM-DD) to `date` (YYYY-MM-DD); negative once past. */
+export const daysBetween = (today: string, date: string): number =>
+  Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS)
