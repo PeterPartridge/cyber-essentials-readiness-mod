@@ -3,7 +3,13 @@
 All notable changes to this project are written down here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-12
+
+### Fixed
+
+- A command run on Claude's behalf (for example from the desktop app) now answers Claude too. Before, Claude read nothing back and reported that no answer came.
+
+## [0.1.0] - 2026-12-12
 
 ### Added
 
