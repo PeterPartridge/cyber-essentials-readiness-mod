@@ -1,6 +1,6 @@
 {
   "name": "cyber-essentials-readiness-mod",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "A live Cyber Essentials readiness view beside the chat, with commands to run and update the check.",
   "license": "MIT",
   "author": { "name": "Peter Partridge" },
