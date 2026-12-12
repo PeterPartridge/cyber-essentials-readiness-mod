@@ -3,5 +3,6 @@
   "version": "0.1.0",
   "description": "A live Cyber Essentials readiness view beside the chat, with commands to run and update the check.",
   "license": "MIT",
-  "author": { "name": "Peter Partridge" }
+  "author": { "name": "Peter Partridge" },
+  "types": "./types/index.d.ts"
 }
