@@ -16,8 +16,13 @@ _The panel with the sample data in `fixtures/sample-not-ready.json`, drawn from 
 
 ## What it does
 
+- **You answer, it writes the pack.** `/ce-check` first asks which folder your
+  answers should live in (for example `Documents\Cyber Essentials`), then
+  interviews you. Each answer Claude saves is written to that folder and the
+  Word evidence pack and Markdown report there are rebuilt straight away.
+  There's nothing to export.
 - **Panel ("Cyber Essentials")** stays beside the chat and updates within a
-  couple of seconds of the state file changing. It shows:
+  couple of seconds of an answer being saved. It shows:
   - the organisation, requirements version, when it was last checked, and the
     renewal date with days left;
   - the verdict, Ready or Not ready, with the number of failing checks;
@@ -30,10 +35,10 @@ _The panel with the sample data in `fixtures/sample-not-ready.json`, drawn from 
   - a **renewal timeline** (90, 60 and 30 days) once renewal is close;
   - a scope summary.
 - **Status line:** for example `CE v3.3 · 1 auto-fail · 7 gaps · renews in 84 days`.
-  Hidden when there's no state file.
+  Hidden until there are answers.
 - **Toasts** when an auto-fail turns to FAIL, and when renewal is 60 or 30 days away.
-- **Cyber Essentials Plus:** set `"target": "ce-plus"` under `organisation` in
-  the state file to add the Plus audit checks.
+- **Cyber Essentials Plus:** tell Claude during the check, or set `"target": "ce-plus"`
+  under `organisation` in `state.json`, to add the Plus audit checks.
 
 Status is always shown in words and icons (✓ PASS, ✗ FAIL, ? UNKNOWN), never by
 colour alone. The panel uses only the host theme's colours, so it works in light
@@ -64,12 +69,12 @@ prompt box, then **Plugins**, **Add marketplace** with
 
 | Command | What it does |
 |---|---|
-| `/ce-check` | Starts or resumes the readiness interview: scope, auto-fails, the five controls, evidence, report. Hands over to the `cyber-essentials-readiness` skill if you have it, or uses a built-in interview. |
+| `/ce-check` | Starts or resumes the readiness interview. It first asks where the answers should live, then covers scope, auto-fails, the five controls, evidence, report. Hands over to the `cyber-essentials-readiness` skill if you have it, or uses a built-in interview. |
 | `/ce-status` | Prints the verdict, the auto-fails, the top five gaps, what's worth checking and the renewal timeline. `/ce-status owner "Sam Jones"` lists one person's gaps. |
-| `/ce-prompts <check-id \| control \| all>` | Writes copy-paste prompts for your own agent (Copilot in Azure, GitHub Copilot, Claude Code) to gather evidence. `cloud-mfa`, `cloud-services` and control ids such as `firewalls` work too. Copies are saved in `.ce-readiness/prompts/`. |
+| `/ce-prompts <check-id \| control \| all>` | Writes copy-paste prompts for your own agent (Copilot in Azure, GitHub Copilot, Claude Code) to gather evidence. `cloud-mfa`, `cloud-services` and control ids such as `firewalls` work too. Copies are saved in `prompts/` in your answers folder. |
 | `/ce-validate` | Asks Claude to review the state for weak evidence, answers that don't match it, and contradictions. It reports only and changes nothing without your OK. `/ce-validate rules` reviews the mod's rules text instead. |
-| `/ce-export` | Writes the Word evidence pack, `ce-readiness-report.md` and a dated copy of the state JSON to the project folder. `/ce-export md` skips the Word file. |
-| `/ce-reset` | Clears the state file. It asks you to confirm in the chat first (type `/ce-reset confirm` within five minutes). Evidence files are kept. |
+| `/ce-export` | Optional: the pack and report are rebuilt each time an answer is saved. This writes them again now, for example after you close the pack in Word. `/ce-export md` writes only the report. |
+| `/ce-reset` | Deletes your answers and forgets the folder. It asks you to confirm in the chat first (type `/ce-reset confirm` within five minutes). Evidence files and the documents already written are kept. |
 
 ### Agent prompts
 
@@ -94,6 +99,12 @@ section per control, with one block per check (ref, requirement, your answer,
 status, proof with embedded screenshots, gap and fix); a gap list; appendices
 for the scope inventory and the agent prompts used; and a blank sign-off page.
 
+It's written to your answers folder and rebuilt every time an answer is saved,
+so it always matches what you've told Claude. The file name carries the date,
+so each day you work on it starts a new file. If the pack is open in Word when
+an answer is saved, it can't be replaced: the mod says so, and writes it again
+with the next answer (or close it and run `/ce-export`).
+
 Word asks to update fields when it opens the pack. Say yes to fill in the table
 of contents and page numbers.
 
@@ -103,27 +114,29 @@ of contents and page numbers.
 has no telemetry or analytics. It loads no external fonts or scripts. CI checks
 this on every change (`npm run check:network`).
 
-| File | What it is |
+Everything lives in the one folder you choose at the start of the check. Pick
+one outside your project, such as `Documents\Cyber Essentials`. It must be a full
+path on your computer: not a network share, a link or a path with `..` in it.
+The mod remembers the folder for each project in its own settings store inside
+Claude's folder (`~/.claude`), and nowhere else.
+
+| In your answers folder | What it is |
 |---|---|
-| `.ce-readiness/state.json` | Your answers, evidence summaries, inventory and gaps. The format is in `schema/state.schema.json`. |
-| `.ce-readiness/evidence/` | Screenshots, CSV exports and policy PDFs you attach. Attachment paths outside this folder are rejected. |
-| `.ce-readiness/prompts/` | Copies of agent prompts the mod wrote for you. |
-| `Cyber Essentials evidence pack - *.docx`, `ce-readiness-report.md`, `ce-readiness-state-*.json` | What `/ce-export` writes. |
+| `state.json` | Your answers, evidence summaries, inventory and gaps. Claude saves them through the mod's `save_answers` tool, which checks each save against `schema/state.schema.json` and refuses anything that looks like a secret. Claude doesn't write this file itself. |
+| `evidence/` | Screenshots, CSV exports and policy PDFs you attach. Attachment paths outside this folder are rejected. |
+| `prompts/` | Copies of agent prompts the mod wrote for you. |
+| `Cyber Essentials evidence pack - *.docx`, `ce-readiness-report.md` | The documents, rebuilt every time an answer is saved. |
+
+Projects that used 0.1 keep working: their answers in `.ce-readiness/` in the
+project folder are still read until you choose a folder.
 
 **These files are a map of your organisation's weaknesses.** They list which
 controls fail, which systems are unsupported and who hasn't got MFA, which is
 exactly what an attacker wants. **The evidence pack is the most useful of all
 to an attacker**: keep it out of git, shared drives and email. Share it only
 with the person signing off the assessment and your certification body.
-The mod never touches version control. If the project is in git, add these
-lines to its `.gitignore` yourself:
-
-```gitignore
-.ce-readiness/
-Cyber Essentials evidence pack - *.docx
-ce-readiness-report.md
-ce-readiness-state-*.json
-```
+The mod never touches version control. Keep the answers folder outside any git
+repository.
 
 **Never put secrets in the state file:** no passwords, keys, tokens or full
 serial numbers. The panel warns when text looks like a credential, but that's a
@@ -131,7 +144,7 @@ best-effort check, not a guarantee.
 
 Everything read from the state file, from agent output or from repositories is
 treated as data. It's drawn as plain text, escaped in Markdown, and never run.
-Commands that change or delete state ask for confirmation first. The mod adds no
+`/ce-reset` asks for confirmation in the chat before it deletes anything. The mod adds no
 hooks that intercept or block your tool calls.
 
 ## Updating to new requirements

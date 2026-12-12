@@ -3,6 +3,32 @@
 All notable changes to this project are written down here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-12
+
+### Changed
+
+- The check starts by asking which folder the answers should live in, and the
+  mod remembers it for each project in its own store inside Claude's folder.
+  Nothing is written to the project folder any more.
+- The Word evidence pack and the Markdown report are rebuilt in that folder
+  every time an answer is saved, so there's nothing to export. `/ce-export` now
+  only writes them again, and no longer writes a copy of the state JSON.
+- `/ce-reset` also forgets the folder.
+- The interview never stages, commits or pushes anything, and no longer offers
+  to edit `.gitignore`.
+
+### Added
+
+- Two tools for Claude: `set_folder` and `save_answers`. `save_answers` merges
+  what changed, checks it against the schema and refuses text that looks like a
+  secret before anything is written.
+
+### Kept
+
+- Answers already in `.ce-readiness/` in a project are still read until a folder
+  is chosen. Attachment paths may be written `evidence/…` or the old
+  `.ce-readiness/evidence/…`.
+
 ## [0.1.2] - 2026-12-12
 
 ### Fixed
