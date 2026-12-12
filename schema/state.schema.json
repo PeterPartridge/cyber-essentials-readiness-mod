@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "state.schema.json",
+  "title": "Cyber Essentials readiness state (.ce-readiness/state.json)",
+  "type": "object",
+  "required": ["schema", "rulesVersion"],
+  "properties": {
+    "schema": { "const": 1 },
+    "rulesVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "organisation": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 200 },
+        "staffCount": { "type": "integer", "minimum": 0 },
+        "legalEntities": { "type": "array", "items": { "type": "string", "maxLength": 200 } },
+        "scope": { "enum": ["whole", "partial"] },
+        "scopeJustification": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["none", "active", "expired"] },
+        "expiresOn": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+      }
+    },
+    "lastCheckedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T" },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "maxLength": 100 },
+              "owner": { "enum": ["company", "employee", "home"] },
+              "os": { "type": "string", "maxLength": 100 },
+              "osVersion": { "type": "string", "maxLength": 100 },
+              "count": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "cloudServices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "maxLength": 200 },
+              "mfaAvailable": { "type": "boolean" },
+              "mfaUsers": { "enum": ["on", "off", "partial", "unknown"] },
+              "mfaAdmins": { "enum": ["on", "off", "partial", "unknown"] }
+            }
+          }
+        },
+        "networkDevices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "maxLength": 100 },
+              "issuedByOrg": { "type": "boolean" },
+              "firmware": { "type": "string", "maxLength": 100 }
+            }
+          }
+        },
+        "software": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "maxLength": 200 },
+              "version": { "type": "string", "maxLength": 100 },
+              "supported": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["checkId", "status"],
+        "properties": {
+          "checkId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "status": { "enum": ["pass", "fail", "unknown"] },
+          "evidence": { "type": "string", "maxLength": 4000 },
+          "source": {
+            "type": "object",
+            "properties": {
+              "kind": { "enum": ["tool", "agent", "upload", "person"] },
+              "detail": { "type": "string", "maxLength": 2000 },
+              "query": { "type": "string", "maxLength": 8000 },
+              "at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T" }
+            }
+          },
+          "answer": { "type": "string", "maxLength": 8000 },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Must stay inside .ce-readiness/evidence/: no '..' segments, no backslashes, no empty segments.",
+                  "pattern": "^\\.ce-readiness/evidence/(?!/)(?!(.*/)?\\.\\.?(/|$))(?!.*//)[^\\\\]+$"
+                },
+                "caption": { "type": "string", "maxLength": 500 }
+              }
+            }
+          },
+          "verifiedBy": { "type": "string", "maxLength": 200 },
+          "fix": { "type": "string", "maxLength": 2000 },
+          "owner": { "type": "string", "maxLength": 200 },
+          "effort": { "enum": ["S", "M", "L"] }
+        }
+      }
+    }
+  }
+}

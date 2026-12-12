@@ -1,0 +1,270 @@
+{
+  "version": "3.3",
+  "questionSet": "Danzell",
+  "effectiveFrom": "2026-04-27",
+  "source": "https://www.ncsc.gov.uk/cyberessentials/overview",
+  "note": "Plain-English paraphrase by the project's contributors. Not IASME question wording. Check against the published requirements before relying on it.",
+  "autoFailRules": [
+    {
+      "id": "cloud-mfa",
+      "name": "Cloud MFA",
+      "text": "Every cloud service that offers multi-factor authentication has it switched on for all users and all administrators."
+    },
+    {
+      "id": "patch-14-days",
+      "name": "14-day patching",
+      "text": "High and critical updates (vendor-rated high or critical, CVSS v3 score 7 or more, or released with no severity) are applied within 14 days of release."
+    },
+    {
+      "id": "unsupported-software",
+      "name": "Unsupported software",
+      "text": "No unsupported software is in scope, unless it sits in a sub-set with all internet traffic blocked."
+    }
+  ],
+  "controls": [
+    {
+      "id": "firewalls",
+      "name": "Firewalls",
+      "checks": [
+        {
+          "id": "fw-boundary-protection",
+          "text": "Every in-scope device sits behind a firewall: a boundary firewall or router on the office network, and a software firewall on any device used on a network the organisation does not control.",
+          "autoFail": false,
+          "evidenceHint": "Network diagram or list of firewalls/routers, plus host firewall policy for laptops",
+          "agentPromptTemplate": "fw-inbound"
+        },
+        {
+          "id": "fw-default-password-changed",
+          "text": "The default administrator password on every firewall and router has been replaced with a strong, unique one.",
+          "autoFail": false,
+          "evidenceHint": "Statement from whoever manages the devices; screenshot of the admin account settings (no passwords)",
+          "agentPromptTemplate": null
+        },
+        {
+          "id": "fw-admin-interface-protected",
+          "text": "Firewall and router admin interfaces cannot be reached from the internet, unless there is a documented business need, in which case access needs MFA or is limited to a short list of trusted addresses.",
+          "autoFail": false,
+          "evidenceHint": "Management-plane access settings; NSG rules on management ports",
+          "agentPromptTemplate": "fw-inbound"
+        },
+        {
+          "id": "fw-inbound-default-deny",
+          "text": "Inbound connections are blocked by default; every inbound rule is approved, documented and removed when no longer needed.",
+          "autoFail": false,
+          "evidenceHint": "NSG / firewall rule export with business reasons",
+          "agentPromptTemplate": "fw-inbound"
+        },
+        {
+          "id": "fw-iac-inbound-reviewed",
+          "text": "Infrastructure-as-code (Bicep, Terraform, ARM) that opens inbound ports is reviewed against the same approval rule, so new exposure is not deployed unnoticed.",
+          "autoFail": false,
+          "evidenceHint": "List of IaC rules that allow inbound traffic, with file, port and source",
+          "agentPromptTemplate": "iac-inbound"
+        },
+        {
+          "id": "fw-software-firewall-on",
+          "text": "The software firewall is switched on and correctly set up on every laptop and desktop, especially those used on home or public networks.",
+          "autoFail": false,
+          "evidenceHint": "Intune / MDM firewall configuration profile and compliance report",
+          "agentPromptTemplate": "intune"
+        }
+      ]
+    },
+    {
+      "id": "secure-configuration",
+      "name": "Secure configuration",
+      "checks": [
+        {
+          "id": "sc-remove-unneeded-software",
+          "text": "Software, apps and services that are not needed are removed or switched off on every in-scope device and cloud service.",
+          "autoFail": false,
+          "evidenceHint": "Software inventory per device type; standard build document",
+          "agentPromptTemplate": null
+        },
+        {
+          "id": "sc-remove-unneeded-accounts",
+          "text": "Accounts that are not needed, such as guest and unused default accounts, are removed or disabled.",
+          "autoFail": false,
+          "evidenceHint": "Local and directory account lists showing guest/default accounts disabled",
+          "agentPromptTemplate": "admin-roles"
+        },
+        {
+          "id": "sc-default-passwords-changed",
+          "text": "Default or easily guessed passwords on devices and software have been changed before use.",
+          "autoFail": false,
+          "evidenceHint": "Build or onboarding checklist showing the step",
+          "agentPromptTemplate": null
+        },
+        {
+          "id": "sc-auto-run-disabled",
+          "text": "Auto-run and auto-play are switched off, so files and removable media cannot run code without the user choosing to.",
+          "autoFail": false,
+          "evidenceHint": "Group Policy / Intune setting export",
+          "agentPromptTemplate": "intune"
+        },
+        {
+          "id": "sc-device-unlock",
+          "text": "Every device needs the user to unlock it before use, with a password or PIN of at least six characters, or biometrics backed by one.",
+          "autoFail": false,
+          "evidenceHint": "Intune compliance policy: lock screen and minimum PIN length",
+          "agentPromptTemplate": "intune"
+        },
+        {
+          "id": "sc-device-unlock-throttled",
+          "text": "Guessing a device unlock code is limited: the device locks or slows down after no more than ten wrong attempts.",
+          "autoFail": false,
+          "evidenceHint": "Intune / MDM lockout or wipe-after-attempts setting",
+          "agentPromptTemplate": "intune"
+        }
+      ]
+    },
+    {
+      "id": "security-update-management",
+      "name": "Security update management",
+      "checks": [
+        {
+          "id": "af-unsupported-software",
+          "text": "All software in scope, including operating systems, firmware and apps, is licensed and still receives security updates from its vendor. Anything unsupported is removed, or moved to a sub-set with all internet traffic blocked.",
+          "autoFail": true,
+          "autoFailRule": "unsupported-software",
+          "evidenceHint": "OS and software versions per device with vendor end-of-support dates",
+          "agentPromptTemplate": "vm-patching"
+        },
+        {
+          "id": "sum-auto-updates",
+          "text": "Automatic updates are switched on wherever the software supports them.",
+          "autoFail": false,
+          "evidenceHint": "Windows Update / Intune update ring or Azure Update Manager settings",
+          "agentPromptTemplate": "vm-patching"
+        },
+        {
+          "id": "af-patch-14-days",
+          "text": "High and critical updates (vendor-rated high or critical, CVSS v3 score 7 or more, or released with no severity) are applied within 14 days of release, on every device, server, network device and app in scope.",
+          "autoFail": true,
+          "autoFailRule": "patch-14-days",
+          "evidenceHint": "Missing-update report with release dates; patch compliance report",
+          "agentPromptTemplate": "vm-patching"
+        },
+        {
+          "id": "sum-network-firmware",
+          "text": "Firewall and router firmware is kept up to date under the same 14-day rule, including devices supplied by an internet provider.",
+          "autoFail": false,
+          "evidenceHint": "Firmware versions per network device against vendor's latest",
+          "agentPromptTemplate": null
+        }
+      ]
+    },
+    {
+      "id": "user-access-control",
+      "name": "User access control",
+      "checks": [
+        {
+          "id": "uac-account-approval",
+          "text": "There is a process for creating user accounts, and an account is only created once someone authorised has approved it.",
+          "autoFail": false,
+          "evidenceHint": "Joiner process document or ticket example",
+          "agentPromptTemplate": null
+        },
+        {
+          "id": "uac-unique-accounts",
+          "text": "Every person has their own account, signed in with their own credentials; accounts are not shared.",
+          "autoFail": false,
+          "evidenceHint": "Directory user list compared with staff list; shared mailboxes without sign-in",
+          "agentPromptTemplate": "admin-roles"
+        },
+        {
+          "id": "uac-leavers-removed",
+          "text": "Accounts are disabled or removed promptly when someone leaves or no longer needs them.",
+          "autoFail": false,
+          "evidenceHint": "Leaver process; list of enabled accounts with last sign-in date",
+          "agentPromptTemplate": "admin-roles"
+        },
+        {
+          "id": "uac-least-privilege",
+          "text": "People only have the access their role needs, and special access is granted on approval and reviewed.",
+          "autoFail": false,
+          "evidenceHint": "Role assignment export; access review record",
+          "agentPromptTemplate": "admin-roles"
+        },
+        {
+          "id": "uac-separate-admin-accounts",
+          "text": "Administrator rights sit on separate accounts used only for admin work, never for email or web browsing.",
+          "autoFail": false,
+          "evidenceHint": "List of admin role holders showing dedicated admin accounts",
+          "agentPromptTemplate": "admin-roles"
+        },
+        {
+          "id": "uac-admin-minimised",
+          "text": "The number of administrator accounts is kept to the minimum, reviewed regularly, and standing admin rights are removed when no longer needed.",
+          "autoFail": false,
+          "evidenceHint": "Standing vs eligible (PIM) admin role assignments",
+          "agentPromptTemplate": "admin-roles"
+        },
+        {
+          "id": "uac-password-protection",
+          "text": "Password sign-ins are protected against guessing, by MFA or by limiting attempts, and passwords are at least 12 characters, or at least 8 with common passwords blocked automatically, with no maximum length.",
+          "autoFail": false,
+          "evidenceHint": "Password policy, lockout settings, banned-password list setting",
+          "agentPromptTemplate": "entra-mfa"
+        },
+        {
+          "id": "uac-compromised-passwords",
+          "text": "There is a process to change a password quickly when it is known or suspected to be compromised.",
+          "autoFail": false,
+          "evidenceHint": "Incident or password-reset process document",
+          "agentPromptTemplate": null
+        },
+        {
+          "id": "af-cloud-mfa-users",
+          "text": "Every cloud service that offers multi-factor authentication has it switched on for all users.",
+          "autoFail": true,
+          "autoFailRule": "cloud-mfa",
+          "evidenceHint": "MFA registration and enforcement report per cloud service",
+          "agentPromptTemplate": "entra-mfa"
+        },
+        {
+          "id": "af-cloud-mfa-admins",
+          "text": "Every cloud service that offers multi-factor authentication has it switched on for all administrators.",
+          "autoFail": true,
+          "autoFailRule": "cloud-mfa",
+          "evidenceHint": "MFA registration and enforcement report for admin role holders",
+          "agentPromptTemplate": "entra-mfa"
+        }
+      ]
+    },
+    {
+      "id": "malware-protection",
+      "name": "Malware protection",
+      "checks": [
+        {
+          "id": "mp-protection-in-place",
+          "text": "Every in-scope device that can run it uses anti-malware software or application allow-listing.",
+          "autoFail": false,
+          "evidenceHint": "Defender (or other) coverage report per device",
+          "agentPromptTemplate": "defender"
+        },
+        {
+          "id": "mp-kept-up-to-date",
+          "text": "Anti-malware software and its signatures update automatically, as the vendor recommends.",
+          "autoFail": false,
+          "evidenceHint": "Signature age per device",
+          "agentPromptTemplate": "defender"
+        },
+        {
+          "id": "mp-scans-and-blocks",
+          "text": "Anti-malware scans files when they are opened or downloaded, and blocks or warns about malicious websites.",
+          "autoFail": false,
+          "evidenceHint": "Real-time protection and web protection settings",
+          "agentPromptTemplate": "defender"
+        },
+        {
+          "id": "mp-allow-list-maintained",
+          "text": "Where allow-listing is used, only approved applications can run, and the approved list is kept up to date.",
+          "autoFail": false,
+          "evidenceHint": "Application control (WDAC / AppLocker) policy and approval record",
+          "agentPromptTemplate": null
+        }
+      ]
+    }
+  ]
+}
