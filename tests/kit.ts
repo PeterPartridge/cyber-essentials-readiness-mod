@@ -1,7 +1,7 @@
-// Stands in for the engine beneath the mod in its own tests: a project
-// folder holding (or not) .ce-readiness/state.json, the mod's files, a clock.
+// Stands in for the engine beneath the mod in its own tests: a project, a
+// readiness folder holding (or not) state.json, the mod's files, a clock.
 import type { On } from 'claude-code'
-import { mock, type MockClock } from 'claude-code/testing'
+import { mock, type Engine as TestEngine, type MockClock } from 'claude-code/testing'
 
 import { FILES, SAMPLE_PNG_BASE64 } from './data.gen'
 
@@ -43,11 +43,14 @@ export type Project = {
   binary?: Record<string, string>
   /** Where a path really leads once links resolve, when not where it says. */
   links?: Record<string, string>
+  /** Writes to a path matching this fail, as a file open in Word would. */
+  failWrites?: RegExp
 }
 
 export const PROJECT_ROOT = '/project'
 
-const isState = (path: string): boolean => path === '.ce-readiness/state.json' || path.endsWith('/.ce-readiness/state.json')
+/** The one state file a test project has: .ce-readiness/state.json, or state.json in a chosen folder. */
+const isState = (path: string): boolean => path === '.ce-readiness/state.json' || path.endsWith('/state.json')
 const projectFile = (project: Project, path: string): string | undefined =>
   Object.entries(project.files ?? {}).find(([name]) => path === name || path.endsWith(`/${name}`))?.[1]
 
@@ -60,6 +63,7 @@ export const fixture = (name: string): string => FILES[`fixtures/${name}`]!
 /** Answers the engine calls the mod makes; the clock it hands back advances time. */
 export function seed(on: On, project: Project): MockClock {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.root', () => ({ value: PROJECT_ROOT }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.toast', (_, e) => {
     ;(project.toasts ??= []).push(e.text)
@@ -71,6 +75,7 @@ export function seed(on: On, project: Project): MockClock {
   })
   mock.store(on)
   on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__cyber-essentials-readiness-mod__${e.name}` } }))
   on('fs.list', (_, e) => ({
     value: Object.keys(FILES)
       .filter(name => e.path.endsWith(`/${name.split('/')[0]}`) && name.split('/').length === 2)
@@ -85,7 +90,12 @@ export function seed(on: On, project: Project): MockClock {
     return { value: undefined }
   })
   on('fs.write', (_, e) => {
+    if (project.failWrites?.test(e.path)) throw Object.assign(new Error(`EBUSY: ${e.path}`), { code: 'EBUSY' })
     ;(project.written ??= {})[e.path] = e.base64 ?? e.text
+    if (isState(e.path) && e.text !== undefined) {
+      project.state = e.text
+      project.mtimeMs = (project.mtimeMs ?? 1) + 1
+    }
     return { value: undefined }
   })
   on('prompt.submit', (_, e) => {
@@ -131,3 +141,13 @@ export const typed = (command: string, args = '') => ({
   origin: { kind: 'composer' } as const,
   presentation: { isFullscreen: false, columns: 80 },
 })
+
+/** Sets the answers folder through the mod's own tool, as Claude would once the person has named it. */
+export async function chooseFolder($: TestEngine, folder: string) {
+  return $.tool.run({ tool: 'mcp__cyber-essentials-readiness-mod__set_folder', folder } as never)
+}
+
+/** Saves answers through the mod's own tool, as Claude would. */
+export async function saveAnswers($: TestEngine, input: Record<string, unknown>) {
+  return $.tool.run({ tool: 'mcp__cyber-essentials-readiness-mod__save_answers', ...input } as never)
+}

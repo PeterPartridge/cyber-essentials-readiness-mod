@@ -26,13 +26,13 @@ describe('parseState', () => {
 })
 
 describe('isEvidencePath', () => {
-  for (const path of ['.ce-readiness/evidence/a.png', '.ce-readiness/evidence/sub/a b.csv', '.ce-readiness/evidence/..a.png']) {
+  for (const path of ['evidence/a.png', 'evidence/sub/b.csv', '.ce-readiness/evidence/a.png', '.ce-readiness/evidence/sub/a b.csv', '.ce-readiness/evidence/..a.png']) {
     test(`allows ${path}`, () => assert.equal(isEvidencePath(path), true))
   }
   for (const path of [
     '/etc/passwd', '../.ce-readiness/evidence/a', '.ce-readiness/evidence/', '.ce-readiness/evidence/../state.json',
     '.ce-readiness/evidence/a/../../x', '.ce-readiness/evidence/./a', '.ce-readiness/evidence//a',
-    '.ce-readiness/evidence/a\\..\\..\\b', '.ce-readiness/evidence/a\u0000.png', '.ce-readiness/evidencex/a',
+    '.ce-readiness/evidence/a\\..\\..\\b', 'evidence/../state.json', 'evidence/', 'other/a.png', 'evidencex/a', '/evidence/a', '.ce-readiness/evidence/a\u0000.png', '.ce-readiness/evidencex/a',
   ]) {
     test(`refuses ${JSON.stringify(path)}`, () => assert.equal(isEvidencePath(path), false))
   }
