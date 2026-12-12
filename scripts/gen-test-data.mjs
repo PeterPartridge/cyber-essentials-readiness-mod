@@ -1,4 +1,4 @@
-// Writes tests/data.gen.ts: the rules, schemas and fixtures as text, for the
+// Writes tests/data.gen.ts: the rules, schemas, fixtures and prompt templates as text, for the
 // mod's own tests, which run with no file system. Run after changing any of
 // them; tests/unit/data.spec.mjs fails while the file is out of date.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -8,8 +8,8 @@ const ROOT = join(import.meta.dirname, '..')
 const OUT = 'tests/data.gen.ts'
 
 export const sources = () =>
-  ['rules', 'schema', 'fixtures'].flatMap(dir =>
-    readdirSync(join(ROOT, dir)).filter(name => name.endsWith('.json')).sort().map(name => `${dir}/${name}`),
+  ['rules', 'schema', 'fixtures', 'prompts'].flatMap(dir =>
+    readdirSync(join(ROOT, dir)).filter(name => /\.(json|md)$/.test(name)).sort().map(name => `${dir}/${name}`),
   )
 
 export const render = () => {
