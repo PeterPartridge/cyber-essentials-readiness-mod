@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { checkRules, compareVersions, newestRulesFile } from '../../src/rules.ts'
+import { allChecks, checkPlus, checkRules, compareVersions, newestRulesFile, plusFileFor, withPlus } from '../../src/rules.ts'
 import { unsupportedKeywords } from '../../src/validate.ts'
 import { clone, list, readJson } from './helpers.mjs'
 
 const schema = readJson('schema/rules.schema.json')
 const files = list('rules').filter(name => name.endsWith('.json'))
+const baseFiles = files.filter(name => !name.startsWith('plus-'))
 const current = readJson('rules/v3.3.json')
 
 describe('every rules file', () => {
-  test('there is at least one', () => assert.ok(files.length > 0))
-  for (const file of files) {
+  test('there is at least one', () => assert.ok(baseFiles.length > 0))
+  for (const file of baseFiles) {
     test(`${file} is sound`, () => assert.deepEqual(checkRules(readJson(`rules/${file}`), schema, file), []))
   }
 })
@@ -62,4 +63,56 @@ test('versions compare as numbers, not text', () => {
 
 test('the schemas use only keywords the mod understands', () => {
   for (const name of list('schema')) assert.deepEqual(unsupportedKeywords(readJson(`schema/${name}`)), [], name)
+})
+
+describe('the Cyber Essentials Plus overlay', () => {
+  const plusSchema = readJson('schema/plus.schema.json')
+  const plus = readJson('rules/plus-v3.3.json')
+  test('every plus file is sound against its base rules', () => {
+    const plusFiles = files.filter(name => name.startsWith('plus-'))
+    assert.ok(plusFiles.length > 0)
+    for (const name of plusFiles) {
+      const base = readJson(`rules/${name.replace(/^plus-/, '')}`)
+      assert.deepEqual(checkPlus(readJson(`rules/${name}`), plusSchema, base), [], name)
+    }
+  })
+  test('it is never picked as the newest rules', () => {
+    assert.equal(newestRulesFile(['v3.3.json', 'plus-v3.4.json']), 'v3.3.json')
+    assert.equal(plusFileFor('3.3'), 'plus-v3.3.json')
+  })
+  test('a check id the base already uses is caught', () => {
+    const bad = clone(plus)
+    bad.controls[0].checks[0].id = 'fw-boundary-protection'
+    assert.match(checkPlus(bad, plusSchema, current).join('\n'), /used more than once/)
+  })
+  test('a control the base does not have is caught', () => {
+    const bad = clone(plus)
+    bad.controls[0].id = 'firewall'
+    assert.notDeepEqual(checkPlus(bad, plusSchema, current), [])
+  })
+  test('a check not marked plus, or marked auto-fail, is caught', () => {
+    const bad = clone(plus)
+    bad.controls[0].checks[0].plus = false
+    bad.controls[1].checks[0].autoFail = true
+    const faults = checkPlus(bad, plusSchema, current).join('\n')
+    assert.match(faults, /must say "plus": true/)
+    assert.match(faults, /cannot be an auto-fail/)
+  })
+  test('a version that does not match the base is caught', () => {
+    const bad = clone(plus)
+    bad.version = '3.4'
+    assert.match(checkPlus(bad, plusSchema, current).join('\n'), /base rules are 3.3/)
+  })
+  test('withPlus adds the plus checks to the end of their controls and leaves the base alone', () => {
+    const before = JSON.stringify(current)
+    const merged = withPlus(current, plus)
+    assert.equal(JSON.stringify(current), before)
+    assert.equal(allChecks(merged).length, allChecks(current).length + allChecks(plus).length)
+    const firewalls = merged.controls.find(control => control.id === 'firewalls').checks
+    assert.equal(firewalls.at(-1).id, 'plus-external-scan')
+  })
+})
+
+test('every file in rules/ is a rules file or a plus overlay, so none is silently ignored', () => {
+  for (const name of files) assert.match(name, /^(plus-)?v\d+\.\d+\.json$/, name)
 })

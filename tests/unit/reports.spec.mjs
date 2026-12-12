@@ -39,3 +39,18 @@ test('fill leaves unknown placeholders so a test can find them', () => {
   assert.equal(fill('{{a}} and {{b}}', { a: 'x' }), 'x and {{b}}')
   assert.deepEqual(unfilled('{{a}} and {{b}}'), ['a', 'b'])
 })
+
+test('/ce-status lists what is worth checking and the renewal timeline', () => {
+  const text = statusReport(sample())
+  assert.match(text, /\*\*Worth checking \(1\)\*\*\n- Scope: Employee-owned/)
+  assert.match(text, /\*\*Renewal timeline\*\*\n- ▶ 90 days: Re-run \/ce-check/)
+})
+
+test('/ce-status escapes state values inside advisories', () => {
+  const state = readJson('fixtures/all-pass.json')
+  state.inventory.cloudServices[0].name = '[evil](https://x.test)'
+  state.inventory.cloudServices[0].mfaUsers = 'off'
+  const text = statusReport(assess(rules, state, '2026-12-12'))
+  assert.match(text, /Contradiction/)
+  assert.doesNotMatch(text, /\[evil\]\(https/)
+})

@@ -105,3 +105,38 @@ test('dropping a state file in updates the pane at the next poll, with no restar
   expect((await ui.find({ type: 'Text', text: /Ready/ }))?.text).toBe('✓ Ready')
   await ui.unmount()
 })
+
+test('the sample shows what is worth checking and the renewal timeline', async ($, on) => {
+  seed(on, { state: fixture('sample-not-ready.json') })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: 'Worth checking (1)' })).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /^! Scope: Employee-owned/ }))?.text).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Renewal timeline' })).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /^▶/ }))?.text).toBe('▶ 90 days: Re-run /ce-check: refresh the inventory and gather fresh evidence.')
+  expect(await ui.find({ type: 'Text', text: /Cyber Essentials Plus/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a sound all-pass state far from renewal shows neither section', async ($, on) => {
+  seed(on, { state: fixture('all-pass.json') })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /Worth checking/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: 'Renewal timeline' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('preparing for Cyber Essentials Plus adds its checks and says so', async ($, on) => {
+  const state = JSON.parse(fixture('sample-not-ready.json'))
+  state.organisation.target = 'ce-plus'
+  seed(on, { state: JSON.stringify(state) })
+  await $.session.start(start)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /Requirements v3\.3/ }))?.text).toMatch(/^Cyber Essentials Plus · /)
+  expect((await ui.find({ type: 'Text', text: /Not ready/ }))?.text).toBe('✗ Not ready: 3 failing, 29 unknown')
+  expect(await ui.find({ type: 'Text', text: /technical audit/ })).toBeDefined()
+  await ui.press({ key: 'control-firewalls' })
+  expect(await ui.find({ type: 'Text', text: /external vulnerability scan/ })).toBeDefined()
+  await ui.unmount()
+})

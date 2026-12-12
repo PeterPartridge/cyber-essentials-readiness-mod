@@ -3,13 +3,37 @@
   "rulesVersion": "3.3",
   "organisation": {
     "name": "Example Widgets Ltd",
-    "scope": "whole"
+    "scope": "whole",
+    "legalEntities": [
+      "Example Widgets Ltd"
+    ]
   },
   "certificate": {
     "status": "active",
     "expiresOn": "2027-06-30"
   },
   "lastCheckedAt": "2026-12-10T14:05:00Z",
+  "inventory": {
+    "devices": [
+      {
+        "type": "laptop",
+        "owner": "company",
+        "os": "Windows",
+        "osVersion": "11 24H2",
+        "count": 10
+      }
+    ],
+    "cloudServices": [
+      {
+        "name": "Microsoft 365",
+        "mfaAvailable": true,
+        "mfaUsers": "on",
+        "mfaAdmins": "on"
+      }
+    ],
+    "networkDevices": [],
+    "software": []
+  },
   "results": [
     {
       "checkId": "fw-boundary-protection",
