@@ -43,7 +43,7 @@ and dark themes.
 The mod needs Claude Code 2.1.346 or later. At the prompt of a terminal session:
 
 ```
-/plugin install cyber-essentials-readiness-mod --marketplace <owner>/<repo>
+/plugin install cyber-essentials-readiness-mod --marketplace PeterPartridge/cyber-essentials-readiness-mod
 ```
 
 Answer `y` to add the marketplace, then choose a scope (user scope is first).
@@ -51,14 +51,13 @@ Answer `y` to add the marketplace, then choose a scope (user scope is first).
 From a shell:
 
 ```
-claude plugin install cyber-essentials-readiness-mod --marketplace <owner>/<repo>
+claude plugin install cyber-essentials-readiness-mod --marketplace PeterPartridge/cyber-essentials-readiness-mod
 ```
 
 In the desktop app, where `/plugin` doesn't run: click **+** next to the
 prompt box, then **Plugins**, **Add marketplace** with
-`<owner>/<repo>`, then **Add plugin**.
+`PeterPartridge/cyber-essentials-readiness-mod`, then **Add plugin**.
 
-Replace `<owner>/<repo>` with the GitHub repository that holds this mod.
 
 ## Commands
 
