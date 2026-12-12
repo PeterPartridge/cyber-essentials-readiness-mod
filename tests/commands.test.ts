@@ -5,14 +5,25 @@ import { fixture, seed, typed, type Project } from './kit'
 const start = { cwd: '/project', surface: 'desktop', isInteractive: true } as const
 const CHECK_IDS = JSON.parse(fixture('all-pass.json')).results.map((result: { checkId: string }) => result.checkId) as string[]
 
-test('/ce-status prints the verdict, auto-fails and top five gaps, for the person only', async ($, on) => {
+test('/ce-status prints the verdict, auto-fails and top five gaps, and Claude reads the same', async ($, on) => {
   seed(on, { state: fixture('sample-not-ready.json') })
   await $.session.start(start)
   const answer = await $.command.run(typed('ce-status'))
   expect(answer.text).toContain('✗ Not ready: 3 failing, 23 unknown')
   expect(answer.text).toContain('Top 5 of 26 gaps')
   expect(answer.isTextDisplayOnly).toBe(true)
+  expect(answer.context).toEqual([answer.text])
 })
+
+for (const [command, args] of [['ce-check', ''], ['ce-status', ''], ['ce-prompts', 'cloud-mfa'], ['ce-validate', ''], ['ce-export', 'md'], ['ce-reset', '']] as const) {
+  test(`/${command} answers Claude too, not only the person`, async ($, on) => {
+    seed(on, { state: fixture('sample-not-ready.json') })
+    await $.session.start(start)
+    const answer = await $.command.run(typed(command, args))
+    expect(answer.text?.length ?? 0).toBeGreaterThan(0)
+    expect(answer.context).toEqual([answer.text])
+  })
+}
 
 test('/ce-status owner filters to one owner', async ($, on) => {
   seed(on, { state: fixture('sample-not-ready.json') })
