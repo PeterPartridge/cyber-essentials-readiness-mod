@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plus.schema.json",
+  "title": "Cyber Essentials Plus rules overlay (rules/plus-v<version>.json)",
+  "type": "object",
+  "required": [
+    "version",
+    "level",
+    "source",
+    "controls"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "level": {
+      "const": "plus"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "note": {
+      "type": "string"
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "checks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "firewalls",
+              "secure-configuration",
+              "security-update-management",
+              "user-access-control",
+              "malware-protection"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "text",
+                "autoFail",
+                "evidenceHint",
+                "agentPromptTemplate"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "ref": {
+                  "type": "string",
+                  "pattern": "^[A-Z][0-9]+(\\.[0-9]+)*$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "autoFail": {
+                  "type": "boolean"
+                },
+                "autoFailRule": {
+                  "enum": [
+                    "cloud-mfa",
+                    "patch-14-days",
+                    "unsupported-software"
+                  ]
+                },
+                "evidenceHint": {
+                  "type": "string"
+                },
+                "agentPromptTemplate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "plus": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

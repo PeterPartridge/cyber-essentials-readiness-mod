@@ -3,25 +3,62 @@
   "$id": "rules.schema.json",
   "title": "Cyber Essentials rules file",
   "type": "object",
-  "required": ["version", "questionSet", "effectiveFrom", "source", "autoFailRules", "controls"],
+  "required": [
+    "version",
+    "questionSet",
+    "effectiveFrom",
+    "source",
+    "autoFailRules",
+    "controls"
+  ],
   "properties": {
-    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
-    "questionSet": { "type": "string", "minLength": 1 },
-    "effectiveFrom": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
-    "source": { "type": "string", "pattern": "^https://" },
-    "note": { "type": "string" },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "questionSet": {
+      "type": "string",
+      "minLength": 1
+    },
+    "effectiveFrom": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "note": {
+      "type": "string"
+    },
     "autoFailRules": {
       "type": "array",
       "minItems": 3,
       "maxItems": 3,
       "items": {
         "type": "object",
-        "required": ["id", "name", "text"],
+        "required": [
+          "id",
+          "name",
+          "text"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id": { "enum": ["cloud-mfa", "patch-14-days", "unsupported-software"] },
-          "name": { "type": "string", "minLength": 1 },
-          "text": { "type": "string", "minLength": 1 }
+          "id": {
+            "enum": [
+              "cloud-mfa",
+              "patch-14-days",
+              "unsupported-software"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -31,26 +68,75 @@
       "maxItems": 5,
       "items": {
         "type": "object",
-        "required": ["id", "name", "checks"],
+        "required": [
+          "id",
+          "name",
+          "checks"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id": { "enum": ["firewalls", "secure-configuration", "security-update-management", "user-access-control", "malware-protection"] },
-          "name": { "type": "string", "minLength": 1 },
+          "id": {
+            "enum": [
+              "firewalls",
+              "secure-configuration",
+              "security-update-management",
+              "user-access-control",
+              "malware-protection"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
           "checks": {
             "type": "array",
             "minItems": 1,
             "items": {
               "type": "object",
-              "required": ["id", "text", "autoFail", "evidenceHint", "agentPromptTemplate"],
+              "required": [
+                "id",
+                "text",
+                "autoFail",
+                "evidenceHint",
+                "agentPromptTemplate"
+              ],
               "additionalProperties": false,
               "properties": {
-                "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-                "ref": { "type": "string", "pattern": "^[A-Z][0-9]+(\\.[0-9]+)*$" },
-                "text": { "type": "string", "minLength": 1 },
-                "autoFail": { "type": "boolean" },
-                "autoFailRule": { "enum": ["cloud-mfa", "patch-14-days", "unsupported-software"] },
-                "evidenceHint": { "type": "string" },
-                "agentPromptTemplate": { "type": ["string", "null"], "pattern": "^[a-z0-9-]+$" }
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "ref": {
+                  "type": "string",
+                  "pattern": "^[A-Z][0-9]+(\\.[0-9]+)*$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "autoFail": {
+                  "type": "boolean"
+                },
+                "autoFailRule": {
+                  "enum": [
+                    "cloud-mfa",
+                    "patch-14-days",
+                    "unsupported-software"
+                  ]
+                },
+                "evidenceHint": {
+                  "type": "string"
+                },
+                "agentPromptTemplate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "plus": {
+                  "type": "boolean"
+                }
               }
             }
           }

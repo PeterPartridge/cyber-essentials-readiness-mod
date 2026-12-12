@@ -1,4 +1,4 @@
-import type { Check, Rules } from '../types'
+import type { Check, PlusRules, Rules } from '../types'
 import { validate, type Schema } from './validate'
 
 const AUTO_FAIL_RULES = ['cloud-mfa', 'patch-14-days', 'unsupported-software'] as const
@@ -55,3 +55,32 @@ export const checkRules = (rules: unknown, schema: Schema, fileName?: string): s
   }
   return faults
 }
+
+/** The plus overlay's file name for a rules version. */
+export const plusFileFor = (version: string): string => `plus-v${version}.json`
+
+/** Every fault in a plus overlay, against the base rules it adds to. [] when sound. */
+export const checkPlus = (plus: unknown, schema: Schema, base: Rules): string[] => {
+  const shape = validate(schema, plus)
+  if (shape.length > 0) return shape
+  const sound = plus as PlusRules
+  const faults: string[] = []
+  if (sound.version !== base.version) faults.push(`"version" is ${sound.version}, but the base rules are ${base.version}`)
+  const taken = new Set(allChecks(base).map(check => check.id))
+  for (const check of sound.controls.flatMap(control => control.checks)) {
+    if (taken.has(check.id)) faults.push(`check id "${check.id}" is used more than once`)
+    taken.add(check.id)
+    if (check.plus !== true) faults.push(`check "${check.id}" must say "plus": true`)
+    if (check.autoFail) faults.push(`check "${check.id}" is a plus check, so it cannot be an auto-fail`)
+  }
+  return faults
+}
+
+/** The base rules with the plus checks added to the end of their controls. */
+export const withPlus = (rules: Rules, plus: PlusRules): Rules => ({
+  ...rules,
+  controls: rules.controls.map(control => ({
+    ...control,
+    checks: [...control.checks, ...plus.controls.filter(extra => extra.id === control.id).flatMap(extra => extra.checks)],
+  })),
+})

@@ -4,9 +4,9 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import type { Rules, Snapshot } from '../types'
+import type { PlusRules, Rules, Snapshot } from '../types'
 import { isoDay } from './format'
-import { checkRules, newestRulesFile } from './rules'
+import { checkPlus, checkRules, newestRulesFile, plusFileFor, withPlus } from './rules'
 import { parseState, STATE_PATH, type Loaded } from './state'
 import type { Schema } from './validate'
 import { assess } from './verdict'
@@ -15,7 +15,7 @@ type Engine = EngineInterface
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-export type RulesLoad = { rules: Rules; stateSchema: Schema } | { errors: string[] }
+export type RulesLoad = { rules: Rules; stateSchema: Schema; plus?: PlusRules; plusErrors?: string[] } | { errors: string[] }
 
 /** The newest rules file shipped in rules/, checked, with the state schema. */
 export async function loadRules($: Engine): Promise<RulesLoad> {
@@ -29,9 +29,23 @@ export async function loadRules($: Engine): Promise<RulesLoad> {
     const faults = checkRules(rules, rulesSchema, name)
     if (faults.length > 0) return { errors: faults.map(fault => `rules/${name}: ${fault}`) }
     const stateSchema = JSON.parse(await $.fs.read(`${root}/schema/state.schema.json`)) as Schema
-    return { rules: rules as Rules, stateSchema }
+    return { rules: rules as Rules, stateSchema, ...(await loadPlus($, rules as Rules, names)) }
   } catch (error) {
     return { errors: [`The mod's rules could not be read: ${message(error)}`] }
+  }
+}
+
+/** The Cyber Essentials Plus overlay for these rules, if the mod ships one. */
+export async function loadPlus($: Engine, rules: Rules, names: readonly string[]): Promise<{ plus?: PlusRules; plusErrors?: string[] }> {
+  const name = plusFileFor(rules.version)
+  if (!names.includes(name)) return {}
+  try {
+    const plus: unknown = JSON.parse(await $.fs.read(`${$.plugin.root}/rules/${name}`))
+    const schema = JSON.parse(await $.fs.read(`${$.plugin.root}/schema/plus.schema.json`)) as Schema
+    const faults = checkPlus(plus, schema, rules)
+    return faults.length > 0 ? { plusErrors: faults.map(fault => `rules/${name}: ${fault}`) } : { plus: plus as PlusRules }
+  } catch (error) {
+    return { plusErrors: [`rules/${name} could not be read: ${message(error)}`] }
   }
 }
 
@@ -59,5 +73,14 @@ export async function snapshotOf($: Engine, rules: RulesLoad): Promise<Snapshot>
   if ('errors' in rules) return { kind: 'no-rules', errors: rules.errors }
   const loaded = await loadState($, rules.stateSchema)
   if (loaded.kind !== 'ok') return loaded
-  return { kind: 'ok', assessment: assess(rules.rules, loaded.state, isoDay(await $.clock.now())) }
+  const wantsPlus = loaded.state.organisation?.target === 'ce-plus'
+  const assessment = assess(wantsPlus && rules.plus ? withPlus(rules.rules, rules.plus) : rules.rules, loaded.state, isoDay(await $.clock.now()))
+  if (wantsPlus && !rules.plus) {
+    assessment.warnings.push(
+      rules.plusErrors?.length
+        ? `The Cyber Essentials Plus checks could not be loaded: ${rules.plusErrors.join('; ')}`
+        : `This mod has no Cyber Essentials Plus checks for v${rules.rules.version} yet, so only the Cyber Essentials checks are shown.`,
+    )
+  }
+  return { kind: 'ok', assessment }
 }

@@ -1,0 +1,76 @@
+{
+  "version": "3.3",
+  "level": "plus",
+  "source": "https://www.ncsc.gov.uk/cyberessentials/overview",
+  "note": "Plain-English paraphrase of the Cyber Essentials Plus audit tests by the project's contributors, from memory of the published test specification. Check against the current test specification and your certification body before relying on it.",
+  "controls": [
+    {
+      "id": "firewalls",
+      "checks": [
+        {
+          "id": "plus-external-scan",
+          "text": "An external vulnerability scan of every internet-facing IP address and service finds no vulnerability scored CVSS 7 or more.",
+          "autoFail": false,
+          "evidenceHint": "Your own pre-audit external scan report, with the list of public IPs scanned",
+          "agentPromptTemplate": "fw-inbound",
+          "plus": true
+        }
+      ]
+    },
+    {
+      "id": "security-update-management",
+      "checks": [
+        {
+          "id": "plus-authenticated-scan",
+          "text": "An authenticated vulnerability scan of a sample of each device type finds no high or critical update that has been available for more than 14 days.",
+          "autoFail": false,
+          "evidenceHint": "Authenticated scan results per sampled device, or a patch compliance report",
+          "agentPromptTemplate": "vm-patching",
+          "plus": true
+        }
+      ]
+    },
+    {
+      "id": "malware-protection",
+      "checks": [
+        {
+          "id": "plus-malware-email",
+          "text": "Harmless test files sent by email to sampled users are blocked, quarantined or flagged, and cannot run without a warning.",
+          "autoFail": false,
+          "evidenceHint": "Mail filtering policy; result of a dry run with harmless test files",
+          "agentPromptTemplate": "defender",
+          "plus": true
+        },
+        {
+          "id": "plus-malware-web",
+          "text": "Harmless test files downloaded through the browser on sampled devices are blocked, or the user is warned before they can run.",
+          "autoFail": false,
+          "evidenceHint": "Web protection settings; result of a dry run on each device type",
+          "agentPromptTemplate": "defender",
+          "plus": true
+        }
+      ]
+    },
+    {
+      "id": "user-access-control",
+      "checks": [
+        {
+          "id": "plus-mfa-confirmed",
+          "text": "For sampled users, the assessor can see MFA being required when signing in to each cloud service in scope.",
+          "autoFail": false,
+          "evidenceHint": "Sign-in logs showing MFA for sampled users; Conditional Access policies",
+          "agentPromptTemplate": "entra-mfa",
+          "plus": true
+        },
+        {
+          "id": "plus-account-separation",
+          "text": "Sampled everyday accounts have no administrator rights, and administrators use separate admin accounts.",
+          "autoFail": false,
+          "evidenceHint": "Local administrators group membership on sampled devices; directory admin role holders",
+          "agentPromptTemplate": "admin-roles",
+          "plus": true
+        }
+      ]
+    }
+  ]
+}
