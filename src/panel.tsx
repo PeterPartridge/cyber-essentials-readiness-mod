@@ -9,6 +9,7 @@ import { formatDate, oneLine, plural, STATUS, statusLabel } from './format'
 import { advisoryLine } from './advisories'
 import { PLUS_NOTE, renewalTimeline, stepLabel } from './timeline'
 import { verdictText } from './verdict'
+import { byUrgency, countsText, headline, LIGHT, lightLabel, lightOf, nextStep, type Light } from './lights'
 
 export const PANE_ID = 'ce-readiness'
 export const PANE_TITLE = 'Cyber Essentials'
@@ -30,6 +31,12 @@ const Section = ({ ui, title }: { ui: Ui; title: string }) => (
 const StatusText = ({ ui, view }: { ui: Ui; view: Pick<CheckView, 'status'> }) => (
   <ui.Text color={STATUS[view.status].color} bold>
     {statusLabel(view.status)}
+  </ui.Text>
+)
+
+const LightText = ({ ui, light }: { ui: Ui; light: Light }) => (
+  <ui.Text color={LIGHT[light].color} bold>
+    {lightLabel(light)}
   </ui.Text>
 )
 
@@ -60,18 +67,23 @@ const Header = ({ ui, a, folder }: { ui: Ui; a: Assessment; folder: string }) =>
   )
 }
 
-const Verdict = ({ ui, a }: { ui: Ui; a: Assessment }) => (
-  <ui.Box marginTop={1} borderStyle="round" borderColor={a.isReady ? 'success' : 'error'} paddingX={1}>
-    <ui.Text bold color={a.isReady ? 'success' : 'error'} wrap="wrap">
-      {a.isReady ? '✓ ' : '✗ '}
-      {verdictText(a)}
-    </ui.Text>
-  </ui.Box>
-)
+const Verdict = ({ ui, a }: { ui: Ui; a: Assessment }) => {
+  const light = lightOf(a.counts)
+  const next = nextStep(a)
+  return (
+    <ui.Box marginTop={1} borderStyle="round" borderColor={LIGHT[light].color} paddingX={1} flexDirection="column">
+      <ui.Text bold color={LIGHT[light].color} wrap="wrap">
+        {lightLabel(light)} · {verdictText(a)}
+      </ui.Text>
+      <ui.Text wrap="wrap">{headline(a)}</ui.Text>
+      {next !== undefined && <ui.Text dimColor wrap="wrap">{next}</ui.Text>}
+    </ui.Box>
+  )
+}
 
 const AutoFails = ({ ui, a }: { ui: Ui; a: Assessment }) => (
   <ui.Box flexDirection="column">
-    <Section ui={ui} title="Auto-fails" />
+    <Section ui={ui} title="Must-pass checks (auto-fails)" />
     <ui.Box flexDirection="row" flexWrap="wrap" columnGap={1}>
       {a.autoFails.map(tile => (
         <ui.Box key={tile.id} borderStyle="round" borderColor={STATUS[tile.status].color} paddingX={1} minWidth={22}>
@@ -85,21 +97,19 @@ const AutoFails = ({ ui, a }: { ui: Ui; a: Assessment }) => (
 
 const CheckRow = ({ ui, view }: { ui: Ui; view: CheckView }) => {
   const result = view.result
-  const owner = result?.owner ? `Owner: ${result.owner}` : 'Owner: not set'
+  const isPass = view.status === 'pass'
   return (
     <ui.Box flexDirection="column" marginLeft={2} marginTop={1}>
       <ui.Box flexDirection="row" columnGap={1}>
         <StatusText ui={ui} view={view} />
-        {view.check.autoFail && <ui.Text color="error">auto-fail</ui.Text>}
+        {view.check.autoFail && <ui.Text color="error">must-pass</ui.Text>}
       </ui.Box>
       <ui.Text wrap="wrap">{view.check.text}</ui.Text>
       <ui.Text dimColor wrap="truncate-end">
         Evidence: {result?.evidence ? oneLine(result.evidence) : `none yet (${view.check.evidenceHint})`}
       </ui.Text>
-      {view.status !== 'pass' && (
-        <ui.Text dimColor wrap="wrap">Fix: {result?.fix ? result.fix : 'not set'}</ui.Text>
-      )}
-      <ui.Text dimColor wrap="truncate-end">{owner}</ui.Text>
+      {!isPass && <ui.Text wrap="wrap">Fix: {result?.fix ? result.fix : 'not set'}</ui.Text>}
+      {!isPass && <ui.Text dimColor wrap="truncate-end">Owner: {result?.owner ? result.owner : 'not set'}</ui.Text>}
     </ui.Box>
   )
 }
@@ -107,27 +117,40 @@ const CheckRow = ({ ui, view }: { ui: Ui; view: CheckView }) => {
 const ControlRow = ({ ui, control, isOpen, onToggle }: { ui: Ui; control: ControlView; isOpen: boolean; onToggle: (id: string) => void }) => {
   const { pass, fail, unknown } = control.counts
   const total = pass + fail + unknown
+  const light = lightOf(control.counts)
   return (
-    <ui.Box flexDirection="column">
+    <ui.Box flexDirection="column" marginTop={1}>
       <ui.Button key={`control-${control.id}`} plain onPress={() => onToggle(control.id)}>
         {isOpen ? '▾ ' : '▸ '}
-        {control.name}
-        <ui.Text dimColor>
-          {' '}
-          {pass} pass · {fail} fail · {unknown} unknown
-        </ui.Text>
+        <LightText ui={ui} light={light} /> {control.name}
       </ui.Button>
-      <ui.Progress
-        label={`${control.name} passing`}
-        value={pass}
-        max={total}
-        valueText={`${pass} of ${total}`}
-        color={fail > 0 ? 'error' : unknown > 0 ? 'warning' : 'success'}
-      />
-      {isOpen && control.checks.map(view => <CheckRow key={view.check.id} ui={ui} view={view} />)}
+      <ui.Box marginLeft={2} flexDirection="column">
+        <ui.Text dimColor wrap="wrap">
+          {countsText(control.counts)} · {isOpen ? 'press to hide' : `press to see ${plural(total, 'check')}`}
+        </ui.Text>
+        <ui.Progress label={`${pass} of ${total} pass`} value={pass} max={total} color={LIGHT[light].color} />
+      </ui.Box>
+      {isOpen && byUrgency(control.checks).map(view => <CheckRow key={view.check.id} ui={ui} view={view} />)}
+      {isOpen && (fail > 0 || unknown > 0 || total > 3) && (
+        <ui.Box marginLeft={2} marginTop={1}>
+          <ui.Button key={`hide-${control.id}`} plain onPress={() => onToggle(control.id)}>
+            ▴ Hide {control.name} checks
+          </ui.Button>
+        </ui.Box>
+      )}
     </ui.Box>
   )
 }
+
+const Legend = ({ ui }: { ui: Ui }) => (
+  <ui.Box flexDirection="column" marginTop={1}>
+    <ui.Text dimColor wrap="wrap">
+      <ui.Text color={LIGHT.red.color}>{lightLabel('red')}</ui.Text> something fails ·{' '}
+      <ui.Text color={LIGHT.amber.color}>{lightLabel('amber')}</ui.Text> nothing fails, some unknown ·{' '}
+      <ui.Text color={LIGHT.green.color}>{lightLabel('green')}</ui.Text> all pass
+    </ui.Text>
+  </ui.Box>
+)
 
 const Scope = ({ ui, a }: { ui: Ui; a: Assessment }) => {
   const s = a.scope
@@ -216,7 +239,7 @@ export const Panel = ({ snapshot, ...props }: Props & { snapshot: Snapshot }) =>
   const { ui } = props
   switch (snapshot.kind) {
     case 'loading':
-      return <ui.Text dimColor>Reading .ce-readiness/state.json…</ui.Text>
+      return <ui.Text dimColor>Reading your readiness answers…</ui.Text>
     case 'missing':
       return <Empty ui={ui} onStart={props.onStart} folder={snapshot.folder} />
     case 'invalid':
@@ -254,6 +277,7 @@ export const Panel = ({ snapshot, ...props }: Props & { snapshot: Snapshot }) =>
               onToggle={props.onToggle}
             />
           ))}
+          <Legend ui={ui} />
           <Scope ui={ui} a={a} />
         </ui.Box>
       )
