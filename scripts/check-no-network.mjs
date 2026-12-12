@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 /** Engine nouns that stay on this machine. Anything else (http, process, mcp, model…) fails. */
-export const LOCAL_NOUNS = ['clock', 'command', 'fs', 'prompt', 'state', 'store', 'ui']
+export const LOCAL_NOUNS = ['clock', 'command', 'fs', 'prompt', 'session', 'state', 'store', 'tool', 'ui']
 
 /** Every reason the validate report says the mod might reach the network. [] when it can't. */
 export const networkFaults = (report) => {

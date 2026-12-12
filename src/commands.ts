@@ -3,17 +3,14 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import type { Assessment, Snapshot, State } from '../types'
-import { packBase64, type EmbeddedImage } from './export/docx'
-import { imageInfo, looksLikeImage } from './export/images'
-import { markdownReport } from './export/markdown'
-import { packModel } from './export/model'
+import type { Assessment, Snapshot } from '../types'
 import { advisoriesText } from './advisories'
 import { isoDay } from './format'
 import { currentRules, refresh } from './live'
 import { buildPrompt, GENERIC, parseTemplate, selectChecks } from './prompts'
 import { checksList, parseOwner, statusReport } from './reports'
-import { EVIDENCE_DIR, isEvidencePath, STATE_DIR, STATE_PATH } from './state'
+import { EVIDENCE, forgetFolder, inFolder, locate, PROMPTS, STATE_FILE } from './location'
+import { writeDocuments } from './pack'
 import { fill } from './text'
 import { assess } from './verdict'
 
@@ -90,20 +87,35 @@ export async function runStatus($: Engine, args = ''): Promise<Answer> {
 }
 
 export async function runReset($: Engine, args = ''): Promise<Answer> {
-  if (!(await $.fs.exists(STATE_PATH))) return say('There is no readiness state file to clear.')
+  const location = await locate($)
+  const path = location && inFolder(location.folder, STATE_FILE)
+  if (!location || !path || !(await $.fs.exists(path))) {
+    if (location && !location.isLegacy) await forgetFolder($)
+    await refresh($)
+    return say('There are no readiness answers to clear.')
+  }
   const now = await $.clock.now()
   if (args.trim() !== 'confirm' || resetAskedAt === undefined || now - resetAskedAt > CONFIRM_WITHIN_MS) {
     resetAskedAt = now
     return say(
-      `This deletes ${STATE_PATH}: every answer, result and inventory entry recorded so far. ` +
-        `Evidence files in ${EVIDENCE_DIR} are kept.\n\nTo go ahead, run **/ce-reset confirm** within 5 minutes.`,
+      `This deletes ${path}: every answer, result and inventory entry recorded so far, and the mod forgets the folder. ` +
+        `Evidence files and the documents already in ${location.folder} are kept.\n\nTo go ahead, run **/ce-reset confirm** within 5 minutes.`,
     )
   }
   resetAskedAt = undefined
-  await $.fs.remove(STATE_PATH)
+  await $.fs.remove(path)
+  if (!location.isLegacy) await forgetFolder($)
   await refresh($)
-  return say(`${STATE_PATH} was deleted. Evidence files in ${EVIDENCE_DIR} were kept.`)
+  return say(`${path} was deleted. Evidence files and documents in ${location.folder} were kept.`)
 }
+
+/** Step 1 of the interview: where the answers live. */
+const locationStep = (folder: string | undefined): string =>
+  folder === undefined
+    ? 'Ask me which folder on this computer the readiness answers, evidence and evidence pack should live in. ' +
+      'Suggest a folder in my Documents named "Cyber Essentials", as a full path, and say why it should not be a shared or synced folder: ' +
+      'it will hold a map of our security weaknesses. Do not choose for me. Once I answer, call the `set_folder` tool with the full path.'
+    : `They live in \`${folder}\`. Tell me so in one line and carry on. If I want them somewhere else, call \`set_folder\` with the new full path.`
 
 export async function runCheck($: Engine, args = ''): Promise<Answer> {
   const skill = (await $.command.list()).find(command => command.name === SKILL || command.name.endsWith(`:${SKILL}`))
@@ -117,20 +129,21 @@ export async function runCheck($: Engine, args = ''): Promise<Answer> {
   const a = await assessmentFor($, snapshot)
   if (!a) return say('The mod\'s rules could not be read.')
   const template = await $.fs.read(`${$.plugin.root}/prompts/session/interview.md`)
+  const folder = snapshot.kind === 'ok' || snapshot.kind === 'invalid' || snapshot.kind === 'missing' ? snapshot.folder : undefined
   const resume =
     snapshot.kind === 'ok'
-      ? `We have started before: ${STATE_PATH} exists. Read it first, keep what is there, and carry on from the checks that are still UNKNOWN.`
+      ? `We have started before. The answers so far are in ${inFolder(snapshot.folder, STATE_FILE)}: read them first, keep what is there, and carry on from the checks that are still UNKNOWN.`
       : snapshot.kind === 'invalid'
-        ? `${STATE_PATH} exists but is invalid (${snapshot.errors.slice(0, 3).join('; ')}). Help me fix it before going on.`
-        : 'This is a new check: there is no state file yet.'
+        ? `${inFolder(snapshot.folder, STATE_FILE)} exists but is invalid (${snapshot.errors.slice(0, 3).join('; ')}). Help me fix it before going on.`
+        : 'This is a new check: there are no answers yet.'
   submitLater(
     $, fill(template, {
       rulesVersion: a.rulesVersion,
       questionSet: a.questionSet,
       resume,
-      statePath: STATE_PATH,
+      location: locationStep(folder),
       schemaPath: `${$.plugin.root}/schema/state.schema.json`,
-      evidenceDir: EVIDENCE_DIR,
+      evidenceDir: folder ? inFolder(folder, EVIDENCE) : `the ${EVIDENCE} folder inside the answers folder`,
       checks: checksList(a),
     }),
   )
@@ -164,21 +177,20 @@ export async function runValidate($: Engine, args = ''): Promise<Answer> {
   }
   if (snapshot.kind === 'missing') return say('No readiness check to validate yet. Run /ce-check first.')
   if (snapshot.kind !== 'ok') return problem(snapshot) ?? say('The readiness file is still loading. Try again.')
-  const state = (await readText($, STATE_PATH)) ?? '{}'
+  const statePath = inFolder(snapshot.folder, STATE_FILE)
+  const state = (await readText($, statePath)) ?? '{}'
   const template = await $.fs.read(`${$.plugin.root}/prompts/session/validate.md`)
   submitLater(
     $, fill(template, {
       rulesVersion: snapshot.assessment.rulesVersion,
       advisories: advisoriesText(snapshot.assessment),
-      statePath: STATE_PATH,
+      statePath,
       checks: checksList(snapshot.assessment),
       state: JSON.stringify(JSON.parse(state), null, 2).replaceAll('STATE END', 'STATE_END'),
     }),
   )
   return say('Asked Claude to review your answers and evidence. It will not change anything without your yes.')
 }
-
-export const PROMPTS_DIR = `${STATE_DIR}/prompts`
 
 export async function runPrompts($: Engine, args = ''): Promise<Answer> {
   const rules = await currentRules($)
@@ -187,99 +199,34 @@ export async function runPrompts($: Engine, args = ''): Promise<Answer> {
   const names = (await $.fs.list(root)).filter(entry => entry.kind === 'file' && entry.name.endsWith('.md')).map(entry => entry.name.slice(0, -3))
   const selection = selectChecks(args, rules.rules, names)
   if ('error' in selection) return say(selection.error)
+  const location = await locate($)
+  const promptsDir = location && inFolder(location.folder, PROMPTS)
   const sections: string[] = []
   for (const group of selection.groups) {
     const template = parseTemplate(group.template, await $.fs.read(`${root}/${group.template}.md`))
     if (typeof template === 'string') return say(`The mod's prompt template is broken: ${template}`)
     const prompt = buildPrompt(template, group.checks, rules.rules.version)
     // Kept for Appendix B of the evidence pack: the prompts used to gather evidence.
-    await $.fs.write(`${PROMPTS_DIR}/${group.template}.md`, `${prompt}\n`)
+    if (promptsDir) await $.fs.write(inFolder(promptsDir, `${group.template}.md`), `${prompt}\n`)
     sections.push(`### ${template.title}${group.template === GENERIC ? ' (no specific template)' : ''}\n\n~~~~text\n${prompt}\n~~~~`)
   }
   return say(
     `Paste each prompt into your own agent (Copilot in Azure, GitHub Copilot, Claude Code). ` +
-      `Each asks for read-only queries and a table back. Copies are saved in ${PROMPTS_DIR}/.\n\n${sections.join('\n\n')}`,
+      `Each asks for read-only queries and a table back.${promptsDir ? ` Copies are saved in ${promptsDir}, for the evidence pack.` : ''}\n\n${sections.join('\n\n')}`,
   )
-}
-
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
-
-/**
- * Reads one image attachment for the pack, only if it really is a file inside
- * .ce-readiness/evidence/ once links and ".." are resolved. Answers the image,
- * or why it was left out.
- */
-export async function readEvidenceImage($: Engine, path: string, evidenceRoot: string | undefined): Promise<EmbeddedImage | string> {
-  if (!isEvidencePath(path) || evidenceRoot === undefined) return `left out: not inside ${EVIDENCE_DIR}`
-  try {
-    const stat = await $.fs.stat(path, { resolve: true })
-    if (stat.kind !== 'file' || !stat.realPath?.startsWith(`${evidenceRoot}/`)) return `left out: not a file inside ${EVIDENCE_DIR}`
-    if (stat.size > MAX_IMAGE_BYTES) return 'left out: larger than 4 MB'
-    const { base64 } = await $.fs.read(path, { as: 'bytes' })
-    const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0))
-    const info = imageInfo(bytes)
-    return info ? { bytes, info } : 'left out: not a PNG, JPEG, GIF or BMP image'
-  } catch {
-    return 'left out: file not found'
-  }
-}
-
-async function savedPrompts($: Engine): Promise<{ title: string; text: string }[]> {
-  try {
-    const entries = await $.fs.list(PROMPTS_DIR)
-    const prompts: { title: string; text: string }[] = []
-    for (const entry of entries.filter(one => one.kind === 'file' && one.name.endsWith('.md')).sort((a, b) => a.name.localeCompare(b.name))) {
-      prompts.push({ title: `Agent prompt: ${entry.name.slice(0, -3)}`, text: (await $.fs.read(`${PROMPTS_DIR}/${entry.name}`)).trim() })
-    }
-    return prompts
-  } catch {
-    return []
-  }
 }
 
 export async function runExport($: Engine, args = ''): Promise<Answer> {
   const snapshot = await refresh($)
-  if (snapshot.kind === 'missing') return say('Nothing to export yet. Run /ce-check first.')
+  if (snapshot.kind === 'missing') return say('Nothing to write yet. Run /ce-check first.')
   if (snapshot.kind !== 'ok') return problem(snapshot) ?? say('The readiness file is still loading. Try again.')
-  const stateText = (await readText($, STATE_PATH)) ?? '{}'
-  const state = JSON.parse(stateText) as State
-  const generatedOn = isoDay(await $.clock.now())
   const wantsWord = args.trim().toLowerCase() !== 'md'
-
-  const images: Record<string, EmbeddedImage> = {}
-  const notes: Record<string, string> = {}
-  if (wantsWord) {
-    let evidenceRoot: string | undefined
-    try {
-      evidenceRoot = (await $.fs.stat(EVIDENCE_DIR.slice(0, -1), { resolve: true })).realPath
-    } catch {
-      evidenceRoot = undefined
-    }
-    for (const attachment of (state.results ?? []).flatMap(result => result.attachments ?? [])) {
-      if (!looksLikeImage(attachment.path) || attachment.path in images) continue
-      const image = await readEvidenceImage($, attachment.path, evidenceRoot)
-      if (typeof image === 'string') notes[attachment.path] = image
-      else images[attachment.path] = image
-    }
-  }
-
-  const model = packModel({ assessment: snapshot.assessment, state, generatedOn, notes, prompts: await savedPrompts($) })
-  const written: string[] = []
-  if (wantsWord) {
-    await $.fs.write(model.fileName, { base64: await packBase64(model, images) })
-    written.push(`- ${model.fileName} (${Object.keys(images).length} screenshot${Object.keys(images).length === 1 ? '' : 's'} embedded)`)
-  }
-  await $.fs.write('ce-readiness-report.md', markdownReport(model))
-  written.push('- ce-readiness-report.md')
-  const copy = `ce-readiness-state-${generatedOn}.json`
-  await $.fs.write(copy, stateText)
-  written.push(`- ${copy}`)
-  const skipped = Object.entries(notes).map(([path, note]) => `- ${path}: ${note}`)
+  const written = await writeDocuments($, snapshot.folder, snapshot.assessment, wantsWord)
   return say(
     [
-      'Written to the project folder:',
-      ...written,
-      ...(skipped.length > 0 ? ['', 'Attachments not embedded:', ...skipped] : []),
+      `The evidence pack is rebuilt every time an answer is saved, so this is only needed to write it again now. Written to ${snapshot.folder}:`,
+      ...written.files.map(file => `- ${file}${file.endsWith('.docx') ? ` (${written.screenshots} screenshot${written.screenshots === 1 ? '' : 's'} embedded)` : ''}`),
+      ...(written.skipped.length > 0 ? ['', 'Attachments not embedded:', ...written.skipped.map(line => `- ${line}`)] : []),
       '',
       'These files map your security weaknesses. Keep them out of git, shared drives and email, and share them only with the people preparing the assessment.',
       ...(wantsWord ? ['When Word asks to update fields on opening, choose Yes: that fills the table of contents.'] : []),

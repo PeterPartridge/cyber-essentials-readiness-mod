@@ -12,7 +12,7 @@ For every check that has a result, judge:
 The mod's own checks already found these (confirm or dismiss each):
 {{advisories}}
 
-Reply with a Markdown table: `check id | finding | severity (blocker, should fix, minor) | suggested change`, blockers first, then a one-paragraph summary. Do not change {{statePath}} yourself: if you suggest changes, list them, and apply them only after I say yes to each.
+Reply with a Markdown table: `check id | finding | severity (blocker, should fix, minor) | suggested change`, blockers first, then a one-paragraph summary. Do not change {{statePath}} yourself: if you suggest changes, list them, and apply only those I say yes to, with the `save_answers` tool.
 
 ## The checks
 {{checks}}

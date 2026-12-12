@@ -1,12 +1,14 @@
-// Keeps the snapshot in step with .ce-readiness/state.json. There is no
-// file-watch API for mods, so a cheap stat runs every POLL_MS and the file is
-// only read again when its size or modification time changed.
+// Keeps the snapshot in step with state.json in the readiness folder, and the
+// evidence pack in step with the answers. There is no file-watch API for mods,
+// so a cheap stat runs every POLL_MS and the file is only read again, and the
+// documents only written again, when its size or modification time changed.
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { AutoFailRuleId, Snapshot, Status } from '../types'
 import { loadRules, snapshotOf, stateSignature, type RulesLoad } from './load'
+import { writeDocuments } from './pack'
 import { autoFailsOf, autoFailToast, renewalKey, renewalThreshold, renewalToast, statusFor } from './notices'
 
 export const POLL_MS = 2000
@@ -14,7 +16,7 @@ export const POLL_MS = 2000
 // Change a shape tag when that value's fields change: it declines what an
 // earlier version stored, which outlives a reload.
 export const snapshot = atom({ plugin: 'cyber-essentials-readiness-mod', key: 'snapshot' } as const, { kind: 'loading' } as Snapshot, {
-  shape: 'snapshot-1',
+  shape: 'snapshot-2',
 })
 export const autoFailSeen = atom(
   { plugin: 'cyber-essentials-readiness-mod', key: 'autoFailSeen' } as const,
@@ -57,12 +59,38 @@ export async function notify($: EngineInterface, next: Snapshot): Promise<void> 
   $.ui.toast(renewalToast(next.assessment))
 }
 
-/** Refreshes only when the state file changed since the last look. */
+/** Refreshes only when the state file changed since the last look, and rebuilds the documents. */
 export async function poll($: EngineInterface): Promise<void> {
   const now = await stateSignature($)
   if (now === signature) return
   signature = now
-  await refresh($)
+  await rebuild($, await refresh($), now)
+}
+
+export const REBUILD_FAILED =
+  'Cyber Essentials: the evidence pack could not be updated. If it is open in Word, close it: it is written again with the next saved answer.'
+
+/**
+ * Writes the evidence pack and report again when the answers changed since
+ * they were last written (remembered per folder, so a new session does not
+ * rewrite them for nothing). A failed write is tried again on the next change.
+ */
+export async function rebuild($: EngineInterface, next: Snapshot, stateSignature: string): Promise<void> {
+  if (next.kind !== 'ok') return
+  const key = `built:${next.folder}`
+  if ((await $.store.get(key)) === stateSignature) return
+  try {
+    await writeDocuments($, next.folder, next.assessment, true)
+    await $.store.set(key, stateSignature)
+  } catch {
+    $.ui.toast(REBUILD_FAILED)
+  }
+}
+
+/** Looks again now, rather than at the next poll: after the answers were saved. */
+export async function pollNow($: EngineInterface): Promise<void> {
+  signature = undefined
+  await poll($)
 }
 
 /** Starts watching: one look now, then one every POLL_MS. */

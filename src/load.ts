@@ -7,7 +7,8 @@ import type { EngineInterface } from 'claude-code'
 import type { PlusRules, Rules, Snapshot } from '../types'
 import { isoDay } from './format'
 import { checkPlus, checkRules, newestRulesFile, plusFileFor, withPlus } from './rules'
-import { parseState, STATE_PATH, type Loaded } from './state'
+import { inFolder, locate, STATE_FILE, type Location } from './location'
+import { parseState, type Loaded } from './state'
 import type { Schema } from './validate'
 import { assess } from './verdict'
 
@@ -50,29 +51,35 @@ export async function loadPlus($: Engine, rules: Rules, names: readonly string[]
 }
 
 /** The state file as parsed and validated; never throws. */
-export async function loadState($: Engine, schema: Schema): Promise<Loaded> {
+export async function loadState($: Engine, schema: Schema, location: Location): Promise<Loaded> {
+  const path = inFolder(location.folder, STATE_FILE)
   try {
-    if (!(await $.fs.exists(STATE_PATH))) return { kind: 'missing' }
-    return parseState(await $.fs.read(STATE_PATH), schema)
+    if (!(await $.fs.exists(path))) return { kind: 'missing' }
+    return parseState(await $.fs.read(path), schema)
   } catch (error) {
-    return { kind: 'invalid', errors: [`${STATE_PATH} could not be read: ${message(error)}`] }
+    return { kind: 'invalid', errors: [`${path} could not be read: ${message(error)}`] }
   }
 }
 
-/** A cheap fingerprint of the state file, to tell when it changed. */
+/** A cheap fingerprint of where the answers are and of the state file, to tell when either changed. */
 export async function stateSignature($: Engine): Promise<string> {
+  const location = await locate($)
+  if (!location) return 'no-folder'
   try {
-    const stat = await $.fs.stat(STATE_PATH)
-    return `${stat.mtimeMs}:${stat.size}`
+    const stat = await $.fs.stat(inFolder(location.folder, STATE_FILE))
+    return `${location.folder}:${stat.mtimeMs}:${stat.size}`
   } catch {
-    return 'missing'
+    return `${location.folder}:missing`
   }
 }
 
 export async function snapshotOf($: Engine, rules: RulesLoad): Promise<Snapshot> {
   if ('errors' in rules) return { kind: 'no-rules', errors: rules.errors }
-  const loaded = await loadState($, rules.stateSchema)
-  if (loaded.kind !== 'ok') return loaded
+  const location = await locate($)
+  if (!location) return { kind: 'missing' }
+  const loaded = await loadState($, rules.stateSchema, location)
+  if (loaded.kind === 'missing') return { kind: 'missing', folder: location.folder }
+  if (loaded.kind === 'invalid') return { ...loaded, folder: location.folder }
   const wantsPlus = loaded.state.organisation?.target === 'ce-plus'
   const assessment = assess(wantsPlus && rules.plus ? withPlus(rules.rules, rules.plus) : rules.rules, loaded.state, isoDay(await $.clock.now()))
   if (wantsPlus && !rules.plus) {
@@ -82,5 +89,5 @@ export async function snapshotOf($: Engine, rules: RulesLoad): Promise<Snapshot>
         : `This mod has no Cyber Essentials Plus checks for v${rules.rules.version} yet, so only the Cyber Essentials checks are shown.`,
     )
   }
-  return { kind: 'ok', assessment }
+  return { kind: 'ok', assessment, folder: location.folder }
 }

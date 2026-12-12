@@ -252,8 +252,8 @@
               "properties": {
                 "path": {
                   "type": "string",
-                  "description": "Must stay inside .ce-readiness/evidence/: no '..' segments, no backslashes, no empty segments.",
-                  "pattern": "^\\.ce-readiness/evidence/(?!/)(?!(.*/)?\\.\\.?(/|$))(?!.*//)[^\\\\]+$"
+                  "description": "A file in the readiness folder's evidence/ folder, written evidence/<file> (.ce-readiness/evidence/<file> in projects from before 0.2): no '..' segments, no backslashes, no empty segments.",
+                  "pattern": "^(\\.ce-readiness/)?evidence/(?!/)(?!(.*/)?\\.\\.?(/|$))(?!.*//)[^\\\\]+$"
                 },
                 "caption": {
                   "type": "string",

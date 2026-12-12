@@ -36,7 +36,7 @@ const StatusText = ({ ui, view }: { ui: Ui; view: Pick<CheckView, 'status'> }) =
 const daysLeft = (days: number): string =>
   days > 0 ? `${plural(days, 'day')} left` : days === 0 ? 'due today' : `${plural(-days, 'day')} ago`
 
-const Header = ({ ui, a }: { ui: Ui; a: Assessment }) => {
+const Header = ({ ui, a, folder }: { ui: Ui; a: Assessment; folder: string }) => {
   const renewal = a.renewal
   return (
     <ui.Box flexDirection="column">
@@ -55,6 +55,7 @@ const Header = ({ ui, a }: { ui: Ui; a: Assessment }) => {
       ) : (
         <ui.Text dimColor>No certificate renewal date recorded</ui.Text>
       )}
+      <ui.Text dimColor wrap="wrap">Answers and evidence pack: {folder}</ui.Text>
     </ui.Box>
   )
 }
@@ -179,11 +180,12 @@ const Timeline = ({ ui, a }: { ui: Ui; a: Assessment }) => {
   )
 }
 
-const Empty = ({ ui, onStart }: Pick<Props, 'ui' | 'onStart'>) => (
+const Empty = ({ ui, onStart, folder }: Pick<Props, 'ui' | 'onStart'> & { folder?: string }) => (
   <ui.Box flexDirection="column">
     <ui.Text wrap="wrap">
       Tracks how ready your organisation is for Cyber Essentials. No check has been run in this project yet.
     </ui.Text>
+    {folder !== undefined && <ui.Text dimColor wrap="wrap">Answers will be kept in {folder}</ui.Text>}
     <ui.Box marginTop={1}>
       <ui.Button key="start" variant="primary" onPress={onStart}>
         Start the check
@@ -216,14 +218,14 @@ export const Panel = ({ snapshot, ...props }: Props & { snapshot: Snapshot }) =>
     case 'loading':
       return <ui.Text dimColor>Reading .ce-readiness/state.json…</ui.Text>
     case 'missing':
-      return <Empty ui={ui} onStart={props.onStart} />
+      return <Empty ui={ui} onStart={props.onStart} folder={snapshot.folder} />
     case 'invalid':
       return (
         <Problem
           ui={ui}
           title="The readiness file can't be used"
           errors={snapshot.errors}
-          hint="Fix .ce-readiness/state.json, or run /ce-check to rebuild it. Nothing else has changed."
+          hint={`Fix ${snapshot.folder}/state.json, or run /ce-check and ask Claude to help. Nothing else has changed.`}
         />
       )
     case 'no-rules':
@@ -232,7 +234,7 @@ export const Panel = ({ snapshot, ...props }: Props & { snapshot: Snapshot }) =>
       const a = snapshot.assessment
       return (
         <ui.Box flexDirection="column">
-          <Header ui={ui} a={a} />
+          <Header ui={ui} a={a} folder={snapshot.folder} />
           {a.warnings.map((warning, index) => (
             <ui.Text key={`warning-${index}`} color="warning" wrap="wrap">
               ! {warning}

@@ -138,12 +138,24 @@ export type Assessment = {
 /** What the panel, status line and toasts are drawn from. */
 export type Snapshot =
   | { kind: 'loading' }
-  | { kind: 'missing' }
-  | { kind: 'invalid'; errors: string[] }
+  /** No answers yet: no folder chosen (folder undefined), or no state.json in it. */
+  | { kind: 'missing'; folder?: string }
+  | { kind: 'invalid'; errors: string[]; folder: string }
   | { kind: 'no-rules'; errors: string[] }
-  | { kind: 'ok'; assessment: Assessment }
+  /** `folder` is where the answers, evidence and documents live. */
+  | { kind: 'ok'; assessment: Assessment; folder: string }
 
 declare module 'claude-code' {
+  /** The mod's own tools, as the model calls them. */
+  interface McpToolInputs {
+    'mcp__cyber-essentials-readiness-mod__set_folder': { folder: string }
+    'mcp__cyber-essentials-readiness-mod__save_answers': {
+      organisation?: Record<string, unknown>
+      certificate?: Record<string, unknown>
+      inventory?: Record<string, unknown>
+      results?: Record<string, unknown>[]
+    }
+  }
   interface PluginState {
     'cyber-essentials-readiness-mod': {
       snapshot: Shaped<Snapshot>
